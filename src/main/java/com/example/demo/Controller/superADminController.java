@@ -1,13 +1,22 @@
 package com.example.demo.Controller;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Locale;
+
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.example.demo.ServiseLayer.AppliedAgency;
 import com.example.demo.ServiseLayer.SubAdminService;
 import com.example.demo.ServiseLayer.SuperAdminLayer;
+import com.example.demo.entitys.AppliedAgroAgency;
 import com.example.demo.entitys.SubAdmin;
 import com.example.demo.entitys.SuperAdmin;
 
@@ -15,14 +24,17 @@ import jakarta.servlet.http.HttpSession;
 
 @RestController
 @RequestMapping("/api/superadmin")
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(origins = {"http://localhost:3000", "http://localhost:5173"})
 public class superADminController {
 
     @Autowired
-    private SuperAdminLayer as;
+    SuperAdminLayer as;
+    
+    @Autowired
+     AppliedAgency sd;
 
     @Autowired
-    private SubAdminService subAdminService;
+     SubAdminService subAdminService;
 
     // 1. Create Admin
     @PostMapping("/save")
@@ -43,12 +55,12 @@ public class superADminController {
             SuperAdmin admin = superAdmin.get();
             session.setAttribute("adminName", admin.getSaName());
             session.setAttribute("adminEmail", admin.getSaEmail());
-            session.setAttribute("adminRole", admin.getSaRole());
+            session.setAttribute("adminRole", "ADMIN");
             Map<String, Object> profile = new LinkedHashMap<>();
             profile.put("id", admin.getSaId());
             profile.put("name", admin.getSaName());
             profile.put("email", admin.getSaEmail());
-            profile.put("role", admin.getSaRole());
+            profile.put("role", "ADMIN");
             profile.put("saId", admin.getSaId());
             profile.put("saName", admin.getSaName());
             profile.put("saEmail", admin.getSaEmail());
@@ -80,9 +92,31 @@ public class superADminController {
     @GetMapping("/getSession")
     public Map<String, Object> getSession(HttpSession session) {
         String name = (String) session.getAttribute("adminName");
-        if (name != null) {
-            return Map.of("name", name);
+        String role = (String) session.getAttribute("adminRole");
+        if (name != null && role != null) {
+            return Map.of("name", name, "role", role);
         }
-        return Map.of("name", "Not Logged In");
+        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Admin session expired. Please sign in again.");
     }
+    
+    
+    // for the check the applied agency list and appord or not 
+    
+    @GetMapping("/checkAppliedAgency")
+    public List<AppliedAgroAgency> checkagency() {
+    	List l1= sd.getallagency() ;
+    	
+    	return l1;
+    	
+    }
+
+
+    
+    
+    
+    
+    
+    
+    
+    
 }

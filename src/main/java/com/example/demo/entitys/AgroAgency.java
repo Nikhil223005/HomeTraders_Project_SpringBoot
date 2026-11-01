@@ -16,6 +16,16 @@ public class AgroAgency {
 	private String Amobile;
 	private String Aplace;
 	private String Anotes;
+	
+	private String Astauts;
+	
+	
+	public String getAstauts() {
+		return Astauts;
+	}
+	public void setAstauts(String astauts) {
+		Astauts = astauts;
+	}
 	public String getAid() {
 		return Aid;
 	}
@@ -58,13 +68,13 @@ public class AgroAgency {
 	public void setAnotes(String anotes) {
 		Anotes = anotes;
 	}
-	
 	@Override
 	public String toString() {
 		return "AgroAgency [Aid=" + Aid + ", Aname=" + Aname + ", Acontact=" + Acontact + ", Aemail=" + Aemail
-				+ ", Amobile=" + Amobile + ", Aplace=" + Aplace + ", Anotes=" + Anotes + "]";
+				+ ", Amobile=" + Amobile + ", Aplace=" + Aplace + ", Anotes=" + Anotes + ", Astauts=" + Astauts + "]";
 	}
 	
+
 	
 	
 	

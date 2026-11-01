@@ -16,3 +16,4 @@
 @media(max-width:1000px){.hero-badge{left:24px}}
 @media(max-width:780px){.hero-badge{left:17px;bottom:12px}.hero-foot{bottom:70px}.hero-inner{padding-bottom:195px}.links .language-btn{justify-content:center;margin-top:10px}.hero-card{bottom:91px}.hero-badge{bottom:12px}.hero-foot{bottom:62px}}
 @media(max-width:450px){.hero-inner{padding-bottom:205px}.hero-card{bottom:98px}.hero-foot{bottom:62px}.hero-badge{bottom:10px}.language-btn{font-size:10px}.marathi h1{font-size:39px}.marathi .section h2,.marathi .market h2,.marathi .training h2{font-size:30px}}
+.admin-login-link{color:#718074;font-size:10px;font-weight:700;white-space:nowrap}.service-request-actions{display:grid;justify-items:start;gap:12px}.service-request-actions .text-link{font-size:10px}

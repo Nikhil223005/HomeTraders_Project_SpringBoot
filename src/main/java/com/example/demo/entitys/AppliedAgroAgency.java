@@ -3,6 +3,7 @@ package com.example.demo.entitys;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Column;
 
 @Entity
 @Table(name="Application_Agency")
@@ -16,6 +17,27 @@ public class AppliedAgroAgency {
 	private String aamobile;
 	private String aaplace;
 	private String aanote;
+	private String aaStatus = "PENDING";
+
+	@Column(length = 1000)
+	private String aaRejectionNote;
+
+	public String getAaStatus() {
+		return aaStatus;
+	}
+
+	public void setAaStatus(String aaStatus) {
+		this.aaStatus = aaStatus;
+	}
+
+	public String getAaRejectionNote() {
+		return aaRejectionNote;
+	}
+
+	public void setAaRejectionNote(String aaRejectionNote) {
+		this.aaRejectionNote = aaRejectionNote;
+	}
+
 	public String getAaid() {
 		return aaid;
 	}

@@ -1253,6 +1253,12 @@
   color: #a52820;
 }
 
+.sa-status.removed {
+  border-color: #d7dce0;
+  background: #f0f2f4;
+  color: #56616b;
+}
+
 .sa-request-actions button {
   border-radius: 8px;
   transition: filter 150ms ease, transform 150ms ease;
@@ -1282,6 +1288,124 @@
   border-color: var(--sa-line);
   border-radius: 12px;
   text-align: center;
+}
+
+.sa-success {
+  margin: 0 0 16px;
+  padding: 12px 15px;
+  border: 1px solid #cce8d3;
+  border-left: 4px solid #31965a;
+  border-radius: 9px;
+  background: #effaf2;
+  color: #24643a;
+  font-size: 14px;
+}
+
+.sa-rejection-note {
+  margin: 10px 0 0;
+  padding: 11px 13px;
+  border-left: 3px solid #d65345;
+  border-radius: 5px;
+  background: #fff5f4;
+  color: #7d332c;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.sa-decision-backdrop {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 35, 23, 0.62);
+}
+
+.sa-decision-dialog {
+  width: min(480px, 100%);
+  padding: 25px;
+  border: 1px solid #e6ece6;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.2);
+}
+
+.sa-decision-dialog h2 {
+  margin: 0 0 8px;
+  color: #20372a;
+  font-size: 21px;
+}
+
+.sa-decision-dialog > p {
+  margin: 0 0 17px;
+  color: #718075;
+  font-size: 13px;
+}
+
+.sa-decision-dialog label {
+  display: block;
+  margin-bottom: 7px;
+  color: #344a39;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sa-decision-dialog textarea {
+  display: block;
+  width: 100%;
+  min-height: 100px;
+  resize: vertical;
+  padding: 11px 12px;
+  border: 1px solid #dfe7d9;
+  border-radius: 8px;
+  outline: none;
+  color: #203326;
+  font: inherit;
+}
+
+.sa-decision-dialog textarea:focus {
+  border-color: #39734a;
+  box-shadow: 0 0 0 3px rgba(57, 115, 74, 0.12);
+}
+
+.sa-decision-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin: 17px 0 12px;
+}
+
+.sa-decision-actions button {
+  min-height: 38px;
+  padding: 8px 13px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.sa-decision-cancel {
+  border: 1px solid #dce5dc;
+  background: white;
+  color: #526154;
+}
+
+.sa-decision-actions .sa-reject {
+  background: #ffebea;
+  color: #a52820;
+}
+
+.sa-decision-actions .sa-reject:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.sa-decision-dialog > small {
+  display: block;
+  color: #7a877a;
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 @media (max-width: 900px) {

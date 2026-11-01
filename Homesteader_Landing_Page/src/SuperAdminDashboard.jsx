@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import {
   getAdminEnquiries,
+  getAdminSession,
   getAgencyApplications,
   logoutSuperAdmin,
+  deleteApprovedAgency,
   updateAgencyApplicationStatus,
   updateEnquiryStatus,
 } from "./Api/api.js";
@@ -20,7 +22,7 @@ const menu = [
   { icon: "⚙️", name: "Settings" },
 ];
 
-const getStatus = (item) => String(item?.status || "PENDING").toUpperCase();
+const getStatus = (item) => String(item?.status || item?.aaStatus || "PENDING").toUpperCase();
 const getField = (item, ...keys) =>
   keys.map((key) => item?.[key]).find((value) => value !== undefined && value !== null && value !== "");
 
@@ -51,24 +53,62 @@ export default function SuperAdminDashboard() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [updatingId, setUpdatingId] = useState(null);
+  const [successMessage, setSuccessMessage] = useState("");
+  const [rejectingApplication, setRejectingApplication] = useState(null);
+  const [rejectionNote, setRejectionNote] = useState("");
 
   const loadRequests = useCallback(async () => {
     setError("");
     setIsLoading(true);
     try {
-      const [enquiryResponse, applicationResponse] = await Promise.all([
-        getAdminEnquiries(),
-        getAgencyApplications(),
-      ]);
-      setEnquiries(Array.isArray(enquiryResponse.data) ? enquiryResponse.data : []);
-      setApplications(Array.isArray(applicationResponse.data) ? applicationResponse.data : []);
-    } catch (requestError) {
-      if (requestError.response?.status === 401) {
+      const sessionResult = await getAdminSession();
+      const role = String(sessionResult.data?.role || "").toUpperCase();
+      if (!["ADMIN", "SUPER_ADMIN"].includes(role)) {
         sessionStorage.removeItem("superAdmin");
         navigate("/superadmin-login", { replace: true });
         return;
       }
-      setError(requestError.response?.data?.message || "Could not load dashboard data.");
+
+      const [enquiryResult, applicationResult] = await Promise.allSettled([
+        getAdminEnquiries(),
+        getAgencyApplications(),
+      ]);
+      if (enquiryResult.status === "fulfilled") {
+        setEnquiries(Array.isArray(enquiryResult.value.data) ? enquiryResult.value.data : []);
+      }
+      if (applicationResult.status === "fulfilled") {
+        const responseData = applicationResult.value.data;
+        const records = Array.isArray(responseData)
+          ? responseData
+          : Array.isArray(responseData?.data)
+            ? responseData.data
+            : [];
+        setApplications(records);
+      }
+
+      const failedRequests = [enquiryResult, applicationResult]
+        .filter((result) => result.status === "rejected")
+        .map((result) => result.reason);
+      if (failedRequests.some((requestError) => requestError.response?.status === 401)) {
+        sessionStorage.removeItem("superAdmin");
+        navigate("/superadmin-login", { replace: true });
+        return;
+      }
+      if (failedRequests.length > 0) {
+        const agencyFailed = applicationResult.status === "rejected";
+        setError(
+          agencyFailed
+            ? applicationResult.reason.message || "Could not load agency applications."
+            : "Agency applications loaded, but enquiries could not be loaded."
+        );
+      }
+    } catch (sessionError) {
+      if ([401, 403].includes(sessionError.response?.status)) {
+        sessionStorage.removeItem("superAdmin");
+        navigate("/superadmin-login", { replace: true });
+        return;
+      }
+      setError(sessionError.message || "Could not verify the super admin session.");
     } finally {
       setIsLoading(false);
     }
@@ -83,6 +123,7 @@ export default function SuperAdminDashboard() {
     const approvedApplications = applications.filter((item) =>
       ["APPROVED", "ACCEPTED"].includes(getStatus(item))
     ).length;
+    const rejectedApplications = applications.filter((item) => getStatus(item) === "REJECTED").length;
     const openEnquiries = enquiries.filter((item) =>
       !["RESOLVED", "CLOSED", "COMPLETED"].includes(getStatus(item))
     ).length;
@@ -91,6 +132,7 @@ export default function SuperAdminDashboard() {
       applications: applications.length,
       pendingApplications,
       approvedApplications,
+      rejectedApplications,
       enquiries: enquiries.length,
       openEnquiries,
       currentAdmin: admin.sa_name,
@@ -107,27 +149,83 @@ export default function SuperAdminDashboard() {
     navigate("/superadmin-login", { replace: true });
   };
 
-  const updateApplication = async (application, status) => {
-    setUpdatingId(application.id);
+  const updateEnquiry = async (enquiry, status) => {
+    const enquiryId = getField(enquiry, "id", "enquiryId", "eid");
+    setUpdatingId(enquiryId);
     setError("");
     try {
-      await updateAgencyApplicationStatus(application.id, status);
+      await updateEnquiryStatus(enquiryId, status);
       await loadRequests();
     } catch (requestError) {
-      setError(requestError.response?.data?.message || "Could not update application.");
+      setError(requestError.response?.data?.message || "Could not update enquiry.");
     } finally {
       setUpdatingId(null);
     }
   };
 
-  const updateEnquiry = async (enquiry, status) => {
-    setUpdatingId(enquiry.id);
+  const saveAgencyDecision = async (application, status, note = "") => {
+    const applicationId = getField(application, "id", "aaid", "aaId");
+    if (applicationId === undefined || applicationId === null || applicationId === "") {
+      setError("This application has no ID, so its decision cannot be saved.");
+      return;
+    }
+
+    setUpdatingId(applicationId);
     setError("");
+    setSuccessMessage("");
     try {
-      await updateEnquiryStatus(enquiry.id, status);
+      const result = await updateAgencyApplicationStatus(applicationId, status, note.trim());
       await loadRequests();
+      setSuccessMessage(
+        result.data?.message ||
+          (status === "APPROVED"
+            ? "Agency added and activated successfully."
+            : "Agency application rejected successfully.")
+      );
+      setRejectingApplication(null);
+      setRejectionNote("");
     } catch (requestError) {
-      setError(requestError.response?.data?.message || "Could not update enquiry.");
+      if ([401, 403].includes(requestError.response?.status)) {
+        sessionStorage.removeItem("superAdmin");
+        navigate("/superadmin-login", { replace: true });
+        return;
+      }
+      setError(requestError.response?.data?.message || requestError.message || "Could not update agency application.");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const submitRejection = (event) => {
+    event.preventDefault();
+    if (!rejectionNote.trim()) return;
+    saveAgencyDecision(rejectingApplication, "REJECTED", rejectionNote);
+  };
+
+  const removeApprovedAgency = async (application) => {
+    const applicationId = getField(application, "id", "aaid", "aaId");
+    if (!applicationId) {
+      setError("This approved application has no ID, so its agency cannot be deleted.");
+      return;
+    }
+    if (!window.confirm("Delete this approved agency from the active AgroAgency list? The application history will be kept.")) {
+      return;
+    }
+
+    setUpdatingId(applicationId);
+    setError("");
+    setSuccessMessage("");
+    try {
+      const result = await deleteApprovedAgency(applicationId);
+      await loadRequests();
+      setSuccessMessage(result.data?.message || "Approved agency deleted successfully.");
+    } catch (requestError) {
+      if ([401, 403].includes(requestError.response?.status)) {
+        sessionStorage.removeItem("superAdmin");
+        navigate("/superadmin-login", { replace: true });
+        return;
+      }
+      setError(requestError.response?.data?.message || requestError.message || "Could not delete the approved agency.");
     } finally {
       setUpdatingId(null);
     }
@@ -164,21 +262,25 @@ export default function SuperAdminDashboard() {
 
   const renderRequestCard = (item, type) => {
     const isApplication = type === "application";
+    const itemId = getField(item, "id", "aaid", "aaId", "enquiryId", "eid");
     const name = getField(
       item,
       ...(isApplication
-        ? ["agencyName", "companyName", "name", "applicantName"]
+        ? ["agencyName", "companyName", "name", "applicantName", "aaname"]
         : ["name", "fullName", "customerName", "senderName"])
     ) || (isApplication ? "Agency application" : "Enquiry");
-    const email = getField(item, "email", "agencyEmail", "applicantEmail");
-    const phone = getField(item, "mobile", "phone", "phoneNumber", "contactNumber");
+    const email = getField(item, "email", "agencyEmail", "applicantEmail", "aaemail");
+    const phone = getField(item, "mobile", "phone", "phoneNumber", "contactNumber", "aamobile");
+    const contact = isApplication ? getField(item, "aacontact", "contactName") : null;
+    const serviceArea = isApplication ? getField(item, "aaplace", "serviceArea") : null;
     const date = getField(item, "createdAt", "submittedAt", "applicationDate", "date");
     const status = getStatus(item);
-    const summary = getField(item, "message", "description", "address");
-    const isUpdating = updatingId === item.id;
+    const summary = getField(item, "message", "description", "address", "aanote");
+    const rejectionReason = getField(item, "aaRejectionNote", "rejectionNote");
+    const isUpdating = updatingId === itemId;
 
     return (
-      <article className="sa-request-card" key={`${type}-${item.id}`}>
+      <article className="sa-request-card" key={`${type}-${itemId || name}`}>
         <div className="sa-request-heading">
           <div>
             <h3>{name}</h3>
@@ -189,17 +291,45 @@ export default function SuperAdminDashboard() {
         <div className="sa-request-details">
           {email && <p><strong>Email:</strong> {email}</p>}
           {phone && <p><strong>Phone:</strong> {phone}</p>}
+          {contact && <p><strong>Contact:</strong> {contact}</p>}
+          {serviceArea && <p><strong>Service area:</strong> {serviceArea}</p>}
         </div>
         {summary && <p className="sa-request-message">{summary}</p>}
+        {isApplication && status === "REJECTED" && rejectionReason && (
+          <p className="sa-rejection-note"><strong>Rejection note:</strong> {rejectionReason}</p>
+        )}
         <div className="sa-request-actions">
-          {isApplication && !["APPROVED", "ACCEPTED"].includes(status) && (
-            <button className="sa-accept" disabled={isUpdating} onClick={() => updateApplication(item, "APPROVED")}>
+          {isApplication && status === "APPROVED" && (
+            <button
+              type="button"
+              className="sa-reject"
+              disabled={isUpdating}
+              onClick={() => removeApprovedAgency(item)}
+            >
+              {isUpdating ? "Deleting..." : "Delete active agency"}
+            </button>
+          )}
+          {isApplication && !["APPROVED", "ACCEPTED", "REMOVED"].includes(status) && (
+            <button
+              type="button"
+              className="sa-accept"
+              disabled={isUpdating}
+              onClick={() => saveAgencyDecision(item, "APPROVED")}
+            >
               {isUpdating ? "Updating..." : "Approve agency"}
             </button>
           )}
-          {isApplication && status === "PENDING" && (
-            <button className="sa-reject" disabled={isUpdating} onClick={() => updateApplication(item, "REJECTED")}>
-              Reject
+          {isApplication && !["APPROVED", "ACCEPTED", "REJECTED", "REMOVED"].includes(status) && (
+            <button
+              type="button"
+              className="sa-reject"
+              disabled={isUpdating}
+              onClick={() => {
+                setRejectingApplication(item);
+                setRejectionNote("");
+              }}
+            >
+              Reject with note
             </button>
           )}
           {!isApplication && !["RESOLVED", "CLOSED", "COMPLETED"].includes(status) && (
@@ -218,8 +348,9 @@ export default function SuperAdminDashboard() {
 
   const statCards = [
     { icon: "🏢", label: "Agency applications", value: stats.applications, detail: "All submitted applications", section: "Agency Applications", tone: "green" },
-    { icon: "⏳", label: "Pending applications", value: stats.pendingApplications, detail: "Waiting for review", section: "Agency Applications", filter: "PENDING", tone: "amber" },
+    { icon: "⏳", label: "Pending agency requests", value: stats.pendingApplications, detail: "Waiting for review", section: "Agency Applications", filter: "PENDING", tone: "amber" },
     { icon: "✅", label: "Approved agencies", value: stats.approvedApplications, detail: "Accepted applications", section: "Agency Applications", filter: "APPROVED", tone: "blue" },
+    { icon: "❌", label: "Rejected agencies", value: stats.rejectedApplications, detail: "Applications declined", section: "Agency Applications", filter: "REJECTED", tone: "rose" },
     { icon: "✉️", label: "Total enquiries", value: stats.enquiries, detail: "Received by the platform", section: "Enquiries", tone: "purple" },
     { icon: "📬", label: "Open enquiries", value: stats.openEnquiries, detail: "Need a response", section: "Enquiries", tone: "rose" },
   ];
@@ -266,6 +397,7 @@ export default function SuperAdminDashboard() {
         </header>
 
         {error && <p className="sa-error" role="alert">{error}</p>}
+        {successMessage && <p className="sa-success" role="status">{successMessage}</p>}
 
         {section === "Dashboard" && (
           <>
@@ -329,7 +461,7 @@ export default function SuperAdminDashboard() {
                         <button
                           type="button"
                           className="sa-activity-item"
-                          key={`${item._type}-${item.id}`}
+                          key={`${item._type}-${getField(item, "id", "aaid", "aaId", "enquiryId", "eid") || getField(item, "agencyName", "aaname", "name", "topic")}`}
                           onClick={() => openSection(item._type === "application" ? "Agency Applications" : "Enquiries")}
                         >
                           <span className={`sa-activity-icon ${item._type}`}>
@@ -337,7 +469,7 @@ export default function SuperAdminDashboard() {
                           </span>
                           <span className="sa-activity-copy">
                             <strong>
-                              {getField(item, "agencyName", "companyName", "name", "applicantName") ||
+                              {getField(item, "agencyName", "companyName", "name", "applicantName", "aaname") ||
                                 (item._type === "application" ? "Agency application" : "New enquiry")}
                             </strong>
                             <small>{item._type === "application" ? "Agency application" : "Customer enquiry"}</small>
@@ -382,7 +514,7 @@ export default function SuperAdminDashboard() {
                 <h2>{section}</h2>
                 <p>
                   {section === "Agency Applications"
-                    ? `${applications.length} applications received`
+                    ? `${applications.length} agency requests · ${stats.pendingApplications} pending · ${stats.approvedApplications} approved · ${stats.rejectedApplications} rejected`
                     : `${enquiries.length} enquiries received`}
                 </p>
               </div>
@@ -408,6 +540,7 @@ export default function SuperAdminDashboard() {
                   <option value="PENDING">Pending</option>
                   <option value="APPROVED">Approved</option>
                   <option value="REJECTED">Rejected</option>
+                  <option value="REMOVED">Removed</option>
                   <option value="RESOLVED">Resolved</option>
                 </select>
               </label>
@@ -431,6 +564,32 @@ export default function SuperAdminDashboard() {
           </section>
         )}
       </main>
+      {rejectingApplication && (
+        <div className="sa-decision-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setRejectingApplication(null);
+        }}>
+          <form className="sa-decision-dialog" onSubmit={submitRejection} role="dialog" aria-modal="true" aria-labelledby="sa-rejection-title">
+            <h2 id="sa-rejection-title">Reject agency application</h2>
+            <p>Add a note explaining why this application is being rejected.</p>
+            <label htmlFor="sa-rejection-note">Rejection note</label>
+            <textarea
+              id="sa-rejection-note"
+              value={rejectionNote}
+              onChange={(event) => setRejectionNote(event.target.value)}
+              rows="4"
+              required
+              maxLength="1000"
+              autoFocus
+            />
+            <div className="sa-decision-actions">
+              <button type="button" className="sa-decision-cancel" onClick={() => setRejectingApplication(null)}>Cancel</button>
+              <button type="submit" className="sa-reject" disabled={!rejectionNote.trim() || updatingId !== null}>
+                {updatingId !== null ? "Saving..." : "Confirm rejection"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

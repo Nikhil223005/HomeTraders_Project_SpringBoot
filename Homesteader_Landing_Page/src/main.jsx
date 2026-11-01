@@ -6,6 +6,7 @@ import App from "./App.jsx";
 import SuperAdminLogin from "./SuperAdminLogin.jsx";
 import SuperAdminDashboard from "./SuperAdminDashboard.jsx";
 import SubAdminDashboard from "./SubAdminDashboard.jsx";
+import UserDashboard from "./pages/UserDashboard.jsx";
 import "./index.css";
 
 createRoot(document.getElementById("root")).render(
@@ -24,6 +25,10 @@ createRoot(document.getElementById("root")).render(
         <Route
           path="/subadmin-dashboard"
           element={<SubAdminDashboard />}
+        />
+        <Route
+          path="/dashboard"
+          element={<UserDashboard />}
         />
       </Routes>
     </BrowserRouter>

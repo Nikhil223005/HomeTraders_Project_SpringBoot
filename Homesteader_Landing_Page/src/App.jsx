@@ -22,13 +22,15 @@ import {
 } from "lucide-react";
 
 import { copy, cropData } from "./data.js";
+import UserAuthModal from "./UserAuthModal.jsx";
 import {
+  registerTraining as sendTraining,
   submitAgencyApplication,
   submitEnquiry as sendEnquiry,
 } from "./Api/api.js";
 import "./App.css";
 import "./RequestForms.css";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 // Service icons
 const serviceIcons = [
@@ -72,7 +74,7 @@ const demoPrices = [
 ];
 
 export default function App() {
-  // Language settings
+  const navigate = useNavigate();
   const [lang, setLang] = useState("en");
   const t = copy[lang];
   const isMr = lang === "mr";
@@ -89,6 +91,14 @@ export default function App() {
 
   // Modal and notification settings
   const [modal, setModal] = useState("");
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("user") || "null");
+    } catch (error) {
+      console.error("Could not read the signed-in user.", error);
+      return null;
+    }
+  });
   const [notice, setNotice] = useState("");
   const [requestError, setRequestError] = useState("");
   const [isSubmittingRequest, setIsSubmittingRequest] = useState(false);
@@ -112,6 +122,11 @@ export default function App() {
     phone: "",
     serviceArea: "",
     description: "",
+  });
+  const [trainingForm, setTrainingForm] = useState({
+    program: "",
+    location: "",
+    message: "",
   });
 
   // Newsletter email
@@ -150,31 +165,12 @@ export default function App() {
     noticeTimer.current = window.setTimeout(() => {
       setNotice("");
       noticeTimer.current = null;
-    }, 7000);
+    }, 4000);
   };
 
-  // Change website language
   const changeLanguage = () => {
-    setLang((currentLanguage) =>
-      currentLanguage === "en" ? "mr" : "en"
-    );
-
+    setLang((currentLanguage) => currentLanguage === "en" ? "mr" : "en");
     setMenu(false);
-  };
-
-  // Open enquiry form
-  const openEnquiry = (
-    topic = "Crop guidance",
-    message = ""
-  ) => {
-    setForm((currentForm) => ({
-      ...currentForm,
-      topic,
-      message,
-    }));
-
-    setModal("enquiry");
-    setRequestError("");
   };
 
   // Submit enquiry
@@ -183,7 +179,10 @@ export default function App() {
     setRequestError("");
     setIsSubmittingRequest(true);
     try {
-      await sendEnquiry(form);
+      await sendEnquiry({
+        ...form,
+        userId: currentUser?.id ?? currentUser?.userId,
+      });
       setModal("");
       notify(t.enquirySent);
       setForm({ name: "", email: "", topic: "Crop guidance", message: "" });
@@ -230,7 +229,71 @@ export default function App() {
 
   const openAgencyApplication = () => {
     setRequestError("");
-    setModal("agency");
+    openUserRequest("agency");
+  };
+
+  const submitTrainingRequest = async (event) => {
+    event.preventDefault();
+    setRequestError("");
+    setIsSubmittingRequest(true);
+    try {
+      await sendTraining({
+        ...trainingForm,
+        userId: currentUser?.id ?? currentUser?.userId,
+        name: currentUser?.name ?? currentUser?.username,
+        email: currentUser?.email,
+      });
+      setTrainingForm({ program: "", location: "", message: "" });
+      setModal("");
+      notify("Training application submitted successfully.");
+    } catch (error) {
+      setRequestError(
+        error.response?.data?.message ||
+          (typeof error.response?.data === "string" ? error.response.data : "") ||
+          error.message ||
+          t.requestFailed
+      );
+    } finally {
+      setIsSubmittingRequest(false);
+    }
+  };
+
+  const openUserRequest = (requestType) => {
+    setRequestError("");
+    if (!currentUser) {
+      setModal("auth");
+      return;
+    }
+    setModal(requestType);
+  };
+
+  const handleAuthSuccess = (user) => {
+    setCurrentUser(user);
+    const userName = user.name ?? user.username ?? user.userName ?? user.fullName ?? "";
+    setForm((currentForm) => ({
+      ...currentForm,
+      name: userName,
+      email: user.email,
+    }));
+    setAgencyForm((currentForm) => ({
+      ...currentForm,
+      contactName: userName,
+      email: user.email,
+    }));
+    setModal("");
+    navigate("/dashboard");
+  };
+
+  const openEnquiry = (
+    topic = "Crop guidance",
+    message = ""
+  ) => {
+    setForm((currentForm) => ({
+      ...currentForm,
+      topic,
+      message,
+    }));
+    openUserRequest("enquiry");
   };
 
   // Update an individual enquiry field
@@ -305,16 +368,26 @@ export default function App() {
 
             <button
               className="language-btn"
+              type="button"
               onClick={changeLanguage}
+              aria-label={isMr ? "Switch to English" : "मराठीमध्ये बदला"}
             >
               <Globe2 size={16} />
               {isMr ? "English" : "मराठी"}
             </button>
 
-<Link to="/superadmin-login" className="nav-btn">
-  {t.signIn}
-  <ArrowRight size={15} />
-</Link>
+            {currentUser ? (
+              <Link to="/dashboard" className="nav-btn">
+                My dashboard
+                <ArrowRight size={15} />
+              </Link>
+            ) : (
+              <button className="nav-btn" type="button" onClick={() => openUserRequest("")}>
+                Register / sign in
+                <ArrowRight size={15} />
+              </button>
+            )}
+            <Link to="/superadmin-login" className="admin-login-link">Admin</Link>
           </nav>
         </div>
       </header>
@@ -472,13 +545,12 @@ export default function App() {
                         <ArrowRight size={15} />
                       </button>
                     ) : index === 4 ? (
-                      <button
-                        className="text-link"
-                        onClick={openAgencyApplication}
-                      >
-                        {t.applyAgency}
-                        <ArrowRight size={15} />
-                      </button>
+                     <div className="service-request-actions">
+                       <button className="text-link" onClick={openAgencyApplication}>
+                         {t.applyAgency}
+                         <ArrowRight size={15} />
+                       </button>
+                      </div>
                     ) : (
                       <a href="#crops">
                         {t.exploreFeature}
@@ -488,6 +560,28 @@ export default function App() {
                   </article>
                 );
               })}
+            </div>
+
+            <div className="training-application-box">
+              <span className="training-application-icon">
+                <GraduationCap size={27} />
+              </span>
+              <div className="training-application-copy">
+                <span className="eyebrow">LEARN AND GROW</span>
+                <h3>Apply for agriculture training</h3>
+                <p>
+                  Interested in practical agriculture training? Send an
+                  application with your preferred program and location.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => openUserRequest("training")}
+              >
+                Apply for training
+                <ArrowRight size={16} />
+              </button>
             </div>
           </div>
         </section>
@@ -683,9 +777,66 @@ export default function App() {
           </div>
         </section>
 
+        <section className="section crops-section" id="about">
+          <div className="wrap">
+            <div className="section-head">
+              <div>
+                <div className="eyebrow">
+                  <i />
+                  ABOUT HOMESTEADER
+                </div>
+                <h2>
+                  Practical knowledge
+                  <br />
+                  <em>for every farm.</em>
+                </h2>
+              </div>
+              <p>
+                Homesteader brings agriculture information and support together
+                in one place, helping farmers explore useful resources, ask
+                questions, and discover training opportunities.
+              </p>
+            </div>
+
+            <div className="service-grid">
+              <article className="service-card">
+                <span className="service-icon"><Leaf /></span>
+                <h3>Useful agriculture information</h3>
+                <p>
+                  Explore crop guides, seasonal information, and example market
+                  prices to support your planning.
+                </p>
+              </article>
+              <article className="service-card">
+                <span className="service-icon"><MessageCircle /></span>
+                <h3>Support for your questions</h3>
+                <p>
+                  Send an enquiry to connect with the Homesteader team about
+                  farming topics that matter to you.
+                </p>
+              </article>
+              <article className="service-card">
+                <span className="service-icon"><GraduationCap /></span>
+                <h3>Learning and training</h3>
+                <p>
+                  Find learning resources and submit a training application to
+                  express your interest.
+                </p>
+              </article>
+            </div>
+          </div>
+        </section>
+
       </main>
 
-      {modal && (
+      {modal === "auth" ? (
+        <UserAuthModal
+          onClose={() => {
+            setModal("");
+          }}
+          onSuccess={handleAuthSuccess}
+        />
+      ) : modal && (
         <div
           className="request-modal-backdrop"
           onMouseDown={(event) => {
@@ -707,9 +858,19 @@ export default function App() {
               <X size={20} />
             </button>
             <h2 id="request-modal-title">
-              {modal === "agency" ? t.applyAgency : t.ask}
+              {modal === "agency"
+                ? t.applyAgency
+                : modal === "training"
+                  ? "Apply for agriculture training"
+                  : t.ask}
             </h2>
-            <p>{modal === "agency" ? t.agencyFormIntro : t.enquiryFormIntro}</p>
+            <p>
+              {modal === "agency"
+                ? t.agencyFormIntro
+                : modal === "training"
+                  ? "Tell us what training you are interested in. Your application will be saved in this browser."
+                  : t.enquiryFormIntro}
+            </p>
 
             {modal === "agency" ? (
               <form className="request-form" onSubmit={submitAgencyRequest}>
@@ -779,6 +940,46 @@ export default function App() {
                 {requestError && <p className="request-error" role="alert">{requestError}</p>}
                 <button className="btn primary" type="submit" disabled={isSubmittingRequest}>
                   {isSubmittingRequest ? t.submitting : t.submitApplication}
+                </button>
+              </form>
+            ) : modal === "training" ? (
+              <form className="request-form" onSubmit={submitTrainingRequest}>
+                <label>
+                  Full name
+                  <input required value={currentUser?.name || ""} readOnly />
+                </label>
+                <label>
+                  Email address
+                  <input required type="email" value={currentUser?.email || ""} readOnly />
+                </label>
+                <label>
+                  Training area or program
+                  <input
+                    required
+                    value={trainingForm.program}
+                    onChange={(event) => setTrainingForm({ ...trainingForm, program: event.target.value })}
+                    placeholder="e.g. Organic farming"
+                  />
+                </label>
+                <label>
+                  Preferred location
+                  <input
+                    required
+                    value={trainingForm.location}
+                    onChange={(event) => setTrainingForm({ ...trainingForm, location: event.target.value })}
+                  />
+                </label>
+                <label>
+                  Additional details
+                  <textarea
+                    rows="3"
+                    value={trainingForm.message}
+                    onChange={(event) => setTrainingForm({ ...trainingForm, message: event.target.value })}
+                  />
+                </label>
+                {requestError && <p className="request-error" role="alert">{requestError}</p>}
+                <button className="btn primary" type="submit" disabled={isSubmittingRequest}>
+                  {isSubmittingRequest ? t.submitting : "Submit training application"}
                 </button>
               </form>
             ) : (
