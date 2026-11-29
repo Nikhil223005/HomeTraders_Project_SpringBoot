@@ -29,7 +29,15 @@ import jakarta.servlet.http.HttpSession;
 
 @RestController
 @RequestMapping("/api/crops")
-@CrossOrigin(origins = {"http://localhost:3000", "http://localhost:5173"}, allowCredentials = "true")
+@CrossOrigin(
+	    origins = {
+	            "http://localhost:3000",
+	            "http://localhost:5173",
+	            "https://hometraders-project-springboot.netlify.app",
+	            "https://6b0bfc3399f9ac84a421da64--hometraders-project-springboot.netlify.app"
+	        },
+	        allowCredentials = "true"
+	    )
 public class CropController {
 	private static final int MAX_IMAGE_BYTES = 1024 * 1024;
 	private static final int MAX_IMAGE_DATA_LENGTH = 4 * ((MAX_IMAGE_BYTES + 2) / 3) + 32;

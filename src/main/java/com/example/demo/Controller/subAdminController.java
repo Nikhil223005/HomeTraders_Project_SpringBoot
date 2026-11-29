@@ -13,7 +13,15 @@ import com.example.demo.ServiseLayer.SubAdminService;
 import com.example.demo.entitys.SubAdmin;
 
 @RestController
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(
+	    origins = {
+	            "http://localhost:3000",
+	            "http://localhost:5173",
+	            "https://hometraders-project-springboot.netlify.app",
+	            "https://6b0bfc3399f9ac84a421da64--hometraders-project-springboot.netlify.app"
+	        },
+	        allowCredentials = "true"
+	    )
 @RequestMapping("/api")
 public class subAdminController {
 	
