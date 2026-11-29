@@ -2116,3 +2116,73 @@
         width: 100%
     }
 }
+
+.subdash {
+    background: radial-gradient(ellipse at 10% 0, #eaf3ed 0, #f5f8f5 42%);
+    font-family: Inter, "DM Sans", "Segoe UI", Arial, sans-serif
+}
+
+@media(min-width:761px) {
+    .subdash-sidebar {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+        box-shadow: 8px 0 28px #173a2910
+    }
+}
+
+.subdash-topbar {
+    border-bottom: 1px solid #e8eee9;
+    background: #ffffffed;
+    backdrop-filter: blur(14px)
+}
+
+.subdash-panel,
+.subdash-stat-card,
+.subdash-crop-card,
+.subdash-guidance-card {
+    border-radius: 15px;
+    box-shadow: 0 8px 28px #173a2909
+}
+
+.subdash-panel-heading h2,
+.subdash-page-heading h1 {
+    letter-spacing: -.025em
+}
+
+.subdash-nav button,
+.subdash-primary-button,
+.subdash-secondary-button,
+.subdash-card-actions button,
+.subdash-text-action {
+    transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease
+}
+
+.subdash-primary-button:hover,
+.subdash-nav button:hover {
+    transform: translateY(-1px)
+}
+
+.subdash-crop-card:hover {
+    border-color: #cbdccc;
+    box-shadow: 0 12px 30px #173a2915
+}
+
+.subdash-delete-action {
+    margin-left: 10px;
+    color: #a64c4c !important
+}
+
+.subdash-delete-action:hover {
+    color: #7f2929 !important
+}
+
+@media(prefers-reduced-motion:reduce) {
+    .subdash *,
+    .subdash *::before,
+    .subdash *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important
+    }
+}

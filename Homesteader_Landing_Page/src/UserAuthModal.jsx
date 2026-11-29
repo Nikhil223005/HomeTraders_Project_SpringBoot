@@ -1,41 +1,129 @@
-import React, { useState } from "react";
-import { X } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Leaf,
+  LoaderCircle,
+  LockKeyhole,
+  Mail,
+  Phone,
+  ShieldCheck,
+  UserRound,
+  X,
+} from "lucide-react";
 import { loginUser, registerUser } from "./Api/api.js";
 import "./UserAuthModal.css";
 
+const getUserFromResponse = (response) => {
+  const body = response?.data;
+  const user = body?.user ?? body?.data?.user ?? body?.data ?? body;
+
+  if (!user || typeof user !== "object" || Array.isArray(user)) {
+    throw new Error("The server did not return a user profile.");
+  }
+
+  return user;
+};
+
+const getPasswordStrength = (password) => {
+  if (password.length < 8) return 0;
+
+  return [
+    true,
+    /[a-z]/.test(password) && /[A-Z]/.test(password),
+    /\d/.test(password),
+    /[^a-zA-Z0-9]/.test(password),
+  ].filter(Boolean).length;
+};
+
 export default function UserAuthModal({ onClose, onSuccess }) {
   const [mode, setMode] = useState("register");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [mobile, setMobile] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    mobile: "",
+    password: "",
+    confirmPassword: "",
+  });
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState(false);
+  const firstFieldRef = useRef(null);
+
+  const isRegister = mode === "register";
+  const passwordStrength = getPasswordStrength(form.password);
+  const strengthLabels = ["Too short", "Weak", "Fair", "Good", "Strong"];
+
+  useEffect(() => {
+    firstFieldRef.current?.focus();
+  }, [mode]);
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape" && !busy) onClose();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [busy, onClose]);
+
+  const updateField = (event) => {
+    const { name, value } = event.target;
+    setForm((current) => ({ ...current, [name]: value }));
+    if (error) setError("");
+    if (success) setSuccess("");
+  };
+
+  const changeMode = (nextMode) => {
+    if (busy || nextMode === mode) return;
+    setMode(nextMode);
+    setError("");
+    setSuccess("");
+  };
+
+  const closeModal = () => {
+    if (!busy) onClose();
+  };
 
   const submit = async (event) => {
     event.preventDefault();
     setError("");
-    if (mode === "register" && password !== confirmPassword) {
-      setError("Passwords do not match.");
+    setSuccess("");
+
+    if (isRegister && form.password !== form.confirmPassword) {
+      setError("Your passwords do not match. Please check and try again.");
       return;
     }
 
     setBusy(true);
     try {
-      const response = mode === "register"
-        ? await registerUser({
-            name: name.trim(),
-            email: email.trim(),
-            mobile: mobile.trim(),
-            password,
-          })
-        : await loginUser({ email: email.trim(), password });
-      const responseBody = response.data;
-      const user = responseBody?.user || responseBody?.data?.user || responseBody?.data || responseBody;
-      if (!user || typeof user !== "object" || Array.isArray(user)) {
-        throw new Error("The server did not return a user profile.");
+      if (isRegister) {
+        await registerUser({
+            name: form.name.trim(),
+            email: form.email.trim(),
+            mobile: form.mobile.trim(),
+            password: form.password,
+            confirmPassword: form.confirmPassword,
+          });
+
+        setForm((current) => ({
+          ...current,
+          password: "",
+          confirmPassword: "",
+        }));
+        setMode("signin");
+        setSuccess("Registration successful. Sign in with your email and password.");
+        return;
       }
+
+      const response = await loginUser({
+        email: form.email.trim(),
+        password: form.password,
+      });
+      const user = getUserFromResponse(response);
       localStorage.setItem("user", JSON.stringify(user));
       onSuccess(user);
     } catch (submitError) {
@@ -47,70 +135,263 @@ export default function UserAuthModal({ onClose, onSuccess }) {
   };
 
   return (
-    <div className="request-modal-backdrop" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose();
-    }}>
-      <section className="request-modal user-auth-modal" role="dialog" aria-modal="true" aria-labelledby="user-auth-title">
-        <button type="button" className="request-modal-close" onClick={onClose} aria-label="Close">
-          <X size={20} />
-        </button>
-        <h2 id="user-auth-title">{mode === "register" ? "Create your account" : "Welcome back"}</h2>
-        <p>Register or sign in before sending enquiries and applications.</p>
+    <div
+      className="request-modal-backdrop user-auth-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) closeModal();
+      }}
+    >
+      <section
+        className="request-modal user-auth-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="user-auth-title"
+        aria-describedby="user-auth-description"
+        aria-busy={busy}
+      >
+        <aside className="user-auth-aside" aria-label="Homesteader community">
+          <div className="user-auth-brand" aria-hidden="true">
+            <span className="user-auth-brand-icon"><Leaf size={21} /></span>
+            <span>Homesteader</span>
+          </div>
+          <div className="user-auth-aside-copy">
+            <span className="user-auth-aside-kicker">GROW WITH US</span>
+            <h2>Rooted in community.<br /><em>Growing together.</em></h2>
+            <p>Helpful farming services and a trusted community, all in one place.</p>
+          </div>
+          <div className="user-auth-aside-foot">
+            <ShieldCheck size={17} aria-hidden="true" />
+            <span>A trusted space for agriculture</span>
+          </div>
+        </aside>
 
-        <div className="user-auth-tabs" role="tablist" aria-label="Account action">
-          <button type="button" role="tab" aria-selected={mode === "register"} className={mode === "register" ? "active" : ""} onClick={() => { setMode("register"); setError(""); }}>
-            Register
+        <div className="user-auth-content">
+          <button
+            type="button"
+            className="user-auth-close"
+            onClick={closeModal}
+            aria-label="Close account dialog"
+            disabled={busy}
+          >
+            <X size={19} />
           </button>
-          <button type="button" role="tab" aria-selected={mode === "signin"} className={mode === "signin" ? "active" : ""} onClick={() => { setMode("signin"); setError(""); }}>
-            Sign in
-          </button>
+
+          <div className="user-auth-mobile-brand" aria-hidden="true">
+            <span className="user-auth-brand-icon"><Leaf size={20} /></span>
+            <span>Homesteader</span>
+          </div>
+
+          <header className="user-auth-heading">
+            <span className="user-auth-eyebrow">
+              {isRegister ? "GET STARTED FOR FREE" : "WELCOME BACK"}
+            </span>
+            <h2 id="user-auth-title">
+              {isRegister ? "Create your account" : "Sign in"}
+            </h2>
+            <p id="user-auth-description">
+              {isRegister
+                ? "Join the community and get growing."
+                : "Sign in to pick up where you left off."}
+            </p>
+          </header>
+
+          <div className="user-auth-tabs" role="group" aria-label="Choose account action">
+            <button
+              type="button"
+              className={isRegister ? "active" : ""}
+              aria-pressed={isRegister}
+              onClick={() => changeMode("register")}
+              disabled={busy}
+            >
+              Create account
+            </button>
+            <button
+              type="button"
+              className={!isRegister ? "active" : ""}
+              aria-pressed={!isRegister}
+              onClick={() => changeMode("signin")}
+              disabled={busy}
+            >
+              Sign in
+            </button>
+          </div>
+
+          <form className="user-auth-form" onSubmit={submit}>
+            <div className="user-auth-fields">
+            {isRegister && (
+              <>
+                <label className="user-auth-field" htmlFor="user-auth-name">
+                  Full name
+                  <span className="user-auth-input-wrap">
+                    <UserRound size={17} aria-hidden="true" />
+                    <input
+                      ref={firstFieldRef}
+                      id="user-auth-name"
+                      name="name"
+                      type="text"
+                      autoComplete="name"
+                      placeholder="Enter your full name"
+                      value={form.name}
+                      onChange={updateField}
+                      required
+                      disabled={busy}
+                    />
+                  </span>
+                </label>
+
+                <label className="user-auth-field" htmlFor="user-auth-mobile">
+                  Mobile number
+                  <span className="user-auth-input-wrap">
+                    <Phone size={17} aria-hidden="true" />
+                    <input
+                      id="user-auth-mobile"
+                      name="mobile"
+                      type="tel"
+                      autoComplete="tel"
+                      placeholder="Enter your mobile number"
+                      value={form.mobile}
+                      onChange={updateField}
+                      required
+                      disabled={busy}
+                    />
+                  </span>
+                </label>
+              </>
+            )}
+
+            <label className="user-auth-field" htmlFor="user-auth-email">
+              Email address
+              <span className="user-auth-input-wrap">
+                <Mail size={17} aria-hidden="true" />
+                <input
+                  ref={isRegister ? undefined : firstFieldRef}
+                  id="user-auth-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={form.email}
+                  onChange={updateField}
+                  required
+                  disabled={busy}
+                />
+              </span>
+            </label>
+
+            <label className="user-auth-field" htmlFor="user-auth-password">
+              Password
+              <span className="user-auth-input-wrap">
+                <LockKeyhole size={17} aria-hidden="true" />
+                <input
+                  id="user-auth-password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  minLength={isRegister ? 8 : undefined}
+                  autoComplete={isRegister ? "new-password" : "current-password"}
+                  placeholder={isRegister ? "At least 8 characters" : "Enter your password"}
+                  value={form.password}
+                  onChange={updateField}
+                  required
+                  disabled={busy}
+                />
+                <button
+                  className="user-auth-visibility"
+                  type="button"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  disabled={busy}
+                >
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </span>
+            </label>
+
+            {isRegister && form.password && (
+              <div className={`user-auth-strength strength-${passwordStrength}`} aria-live="polite">
+                <div className="user-auth-strength-bars" aria-hidden="true">
+                  {[1, 2, 3, 4].map((level) => (
+                    <span
+                      key={level}
+                      className={passwordStrength >= level ? "filled" : ""}
+                    />
+                  ))}
+                </div>
+                <span>Password strength: <b>{strengthLabels[passwordStrength]}</b></span>
+              </div>
+            )}
+
+            {isRegister && (
+              <label className="user-auth-field" htmlFor="user-auth-confirm-password">
+                Confirm password
+                <span className="user-auth-input-wrap">
+                  <LockKeyhole size={17} aria-hidden="true" />
+                  <input
+                    id="user-auth-confirm-password"
+                    name="confirmPassword"
+                    type={showConfirmPassword ? "text" : "password"}
+                    minLength={8}
+                    autoComplete="new-password"
+                    placeholder="Enter your password again"
+                    value={form.confirmPassword}
+                    onChange={updateField}
+                    required
+                    disabled={busy}
+                    aria-invalid={Boolean(
+                      form.confirmPassword && form.password !== form.confirmPassword
+                    )}
+                    aria-describedby={
+                      form.confirmPassword && form.password !== form.confirmPassword
+                        ? "user-auth-password-match"
+                        : undefined
+                    }
+                  />
+                  <button
+                    className="user-auth-visibility"
+                    type="button"
+                    onClick={() => setShowConfirmPassword((visible) => !visible)}
+                    aria-label={
+                      showConfirmPassword
+                        ? "Hide confirmation password"
+                        : "Show confirmation password"
+                    }
+                    aria-pressed={showConfirmPassword}
+                    disabled={busy}
+                  >
+                    {showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </span>
+                {form.confirmPassword && form.password !== form.confirmPassword && (
+                  <span className="user-auth-match-error" id="user-auth-password-match">
+                    Passwords do not match.
+                  </span>
+                )}
+              </label>
+            )}
+
+            {success && <p className="user-auth-success" role="status">{success}</p>}
+            {error && <p className="user-auth-error" role="alert">{error}</p>}
+            </div>
+            <button className="user-auth-submit" type="submit" disabled={busy}>
+              {busy ? (
+                <>
+                  <LoaderCircle className="user-auth-spinner" size={18} aria-hidden="true" />
+                  {isRegister ? "Creating your account..." : "Signing you in..."}
+                </>
+              ) : (
+                <>
+                  {isRegister ? "Register" : "Sign in"}
+                  <ArrowRight size={17} aria-hidden="true" />
+                </>
+              )}
+            </button>
+          </form>
+
+          <p className="user-auth-reassurance">
+            <ShieldCheck size={16} aria-hidden="true" />
+            <span>Your details are protected and only used to manage your account.</span>
+          </p>
         </div>
-
-        <form className="request-form" onSubmit={submit}>
-          {mode === "register" && (
-            <label>
-              Full name
-              <input required autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
-            </label>
-          )}
-          <label>
-            Email address
-            <input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-          </label>
-          {mode === "register" && (
-            <label>
-              Mobile number
-              <input
-                required
-                type="tel"
-                autoComplete="tel"
-                value={mobile}
-                onChange={(event) => setMobile(event.target.value)}
-              />
-            </label>
-          )}
-          <label>
-            Password
-            <input required type="password" minLength="8" autoComplete={mode === "register" ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} />
-          </label>
-          {mode === "register" && (
-            <label>
-              Confirm password
-              <input
-                required
-                type="password"
-                minLength="8"
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-              />
-            </label>
-          )}
-          {error && <p className="request-error" role="alert">{error}</p>}
-          <button className="btn primary" type="submit" disabled={busy}>
-            {busy ? "Please wait..." : mode === "register" ? "Register and continue" : "Sign in and continue"}
-          </button>
-        </form>
       </section>
     </div>
   );

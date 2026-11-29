@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="680" viewBox="0 0 1600 680" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="380" y1="0" x2="1410" y2="680" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#DCECCF"/>
+      <stop offset="1" stop-color="#8DBD72"/>
+    </linearGradient>
+    <linearGradient id="soil" x1="801" y1="443" x2="801" y2="680" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#886242"/>
+      <stop offset="1" stop-color="#493B2D"/>
+    </linearGradient>
+    <linearGradient id="bag" x1="1171" y1="287" x2="1350" y2="570" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF8E8"/>
+      <stop offset="1" stop-color="#DCE9CA"/>
+    </linearGradient>
+    <filter id="shadow" x="1088" y="278" width="374" height="372" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1600v680H0z"/>
+  <circle cx="1326" cy="112" r="52" fill="#F8F3D0" fill-opacity=".72"/>
+  <path d="M0 363c197-83 373-67 560 4 204 77 415 47 597-27 174-70 313-57 443-2v342H0V363Z" fill="#A4C783"/>
+  <path d="M0 430c209-70 398-59 593 18 204 81 401 64 593-18 159-68 288-64 414-13v263H0V430Z" fill="#739C5D"/>
+  <path d="M0 485c246-74 450-47 660 27 225 79 415 68 616-7 125-47 224-61 324-39v214H0V485Z" fill="url(#soil)"/>
+  <g opacity=".36" stroke="#C9A17A" stroke-width="8">
+    <path d="M479 680c176-122 331-181 505-197"/>
+    <path d="M701 680c132-94 253-145 390-174"/>
+    <path d="M935 680c89-60 171-98 265-127"/>
+  </g>
+  <g stroke="#3B7544" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M1060 517c-2-92 3-174 25-253" stroke-width="14"/>
+    <path d="M1081 371c-62-64-125-61-156-41 37 61 85 81 156 72" fill="#74A95C" stroke-width="8"/>
+    <path d="M1082 333c53-83 124-99 166-82-18 73-72 114-166 122" fill="#8CBD67" stroke-width="8"/>
+    <path d="M1081 430c65-72 136-79 176-57-31 70-89 102-178 98" fill="#4F8E4D" stroke-width="8"/>
+    <path d="M1082 371c-37-23-74-37-115-40m115 2c34-25 72-44 117-53m-117 150c43-29 89-47 139-52" stroke-width="5"/>
+  </g>
+  <ellipse cx="1274" cy="598" rx="151" ry="31" fill="#2D3829" fill-opacity=".25" filter="url(#shadow)"/>
+  <path d="m1171 339 42-38h111l44 38 24 226c2 19-13 34-32 34h-184c-19 0-34-15-32-34l27-226Z" fill="url(#bag)" stroke="#D0D9C5" stroke-width="7"/>
+  <path d="M1212 302h111l24 45h-186l51-45Z" fill="#F8E9C9" stroke="#D0D9C5" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M1196 390h169v106h-169z" fill="#E9F0D8"/>
+  <path d="M1280 411c-20 21-33 41-33 61m33-61c20 17 31 37 31 61m-31-42c-21 0-36-8-45-25 22-4 38 2 45 18m0 7c14-20 29-29 48-27-5 20-20 31-48 32" stroke="#5B8C48" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1280" y="533" fill="#355B39" font-family="Arial,sans-serif" font-size="17" font-weight="700" text-anchor="middle" letter-spacing="2">SOIL FIRST</text>
+  <path d="M107 154h440" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="2"/>
+  <circle cx="111" cy="154" r="6" fill="#D9E7C3"/>
+  <path d="M112 175v158" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="2"/>
+  <path d="M68 588h421" stroke="#FFFFFF" stroke-opacity=".12" stroke-width="2"/>
+</svg>

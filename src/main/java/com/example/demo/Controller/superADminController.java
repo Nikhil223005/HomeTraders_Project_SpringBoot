@@ -16,7 +16,10 @@ import org.springframework.web.server.ResponseStatusException;
 import com.example.demo.ServiseLayer.AppliedAgency;
 import com.example.demo.ServiseLayer.SubAdminService;
 import com.example.demo.ServiseLayer.SuperAdminLayer;
+import com.example.demo.Repos.EnquiryRepo;
+import com.example.demo.Repos.FeedbackRepo;
 import com.example.demo.entitys.AppliedAgroAgency;
+import com.example.demo.entitys.Enquiry;
 import com.example.demo.entitys.SubAdmin;
 import com.example.demo.entitys.SuperAdmin;
 
@@ -24,7 +27,7 @@ import jakarta.servlet.http.HttpSession;
 
 @RestController
 @RequestMapping("/api/superadmin")
-@CrossOrigin(origins = {"http://localhost:3000", "http://localhost:5173"})
+@CrossOrigin(origins = {"http://localhost:3000", "http://localhost:5173"}, allowCredentials = "true")
 public class superADminController {
 
     @Autowired
@@ -35,6 +38,12 @@ public class superADminController {
 
     @Autowired
      SubAdminService subAdminService;
+
+    @Autowired
+    FeedbackRepo feedbackRepo;
+
+    @Autowired
+    EnquiryRepo enquiryRepo;
 
     // 1. Create Admin
     @PostMapping("/save")
@@ -103,20 +112,82 @@ public class superADminController {
     // for the check the applied agency list and appord or not 
     
     @GetMapping("/checkAppliedAgency")
-    public List<AppliedAgroAgency> checkagency() {
-    	List l1= sd.getallagency() ;
-    	
-    	return l1;
-    	
+    public List<AppliedAgroAgency> checkagency(HttpSession session) {
+        requireStaffSession(session);
+        return sd.getallagency();
     }
 
+    @GetMapping("/feedback")
+    public List<Map<String, Object>> getFeedback(HttpSession session) {
+        requireStaffSession(session);
+        return feedbackRepo.findAllByOrderByCreatedAtDesc().stream().map(feedback -> {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", feedback.getFeedbackId());
+            item.put("rating", feedback.getRating());
+            item.put("comment", feedback.getComment());
+            item.put("createdAt", feedback.getCreatedAt());
+            item.put("userName", feedback.getUser().getUnmae());
+            item.put("userEmail", feedback.getUser().getUemail());
+            return item;
+        }).toList();
+    }
 
-    
-    
-    
-    
-    
-    
-    
-    
+    @GetMapping("/enquiries")
+    public List<Map<String, Object>> getEnquiries(HttpSession session) {
+        requireStaffSession(session);
+        return enquiryRepo.findAllByOrderByCreatedAtDesc().stream().map(this::toEnquiryResponse).toList();
+    }
+
+    @PatchMapping("/enquiries/{enquiryId}/status")
+    public Map<String, Object> updateEnquiryStatus(
+            @PathVariable String enquiryId, @RequestBody Map<String, String> data, HttpSession session) {
+        requireAdminSession(session);
+        String status = data.get("status");
+        if (status == null || !List.of("OPEN", "RESOLVED").contains(status.trim().toUpperCase(Locale.ROOT))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enquiry status must be OPEN or RESOLVED.");
+        }
+        String reply = data.get("reply");
+        reply = reply == null ? "" : reply.trim();
+        if ("RESOLVED".equalsIgnoreCase(status.trim()) && reply.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Add a resolution note before closing the enquiry.");
+        }
+        if (reply.length() > 2000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Resolution notes must be 2000 characters or fewer.");
+        }
+        Enquiry enquiry = enquiryRepo.findById(enquiryId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Enquiry not found."));
+        enquiry.setStatus(status.trim().toUpperCase(Locale.ROOT));
+        enquiry.setReply(reply.isBlank() ? null : reply);
+        return toEnquiryResponse(enquiryRepo.save(enquiry));
+    }
+
+    private Map<String, Object> toEnquiryResponse(Enquiry enquiry) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("id", enquiry.getEnquiryId());
+        item.put("topic", enquiry.getTopic());
+        item.put("message", enquiry.getMessage());
+        item.put("status", enquiry.getStatus());
+        item.put("reply", enquiry.getReply());
+        item.put("createdAt", enquiry.getCreatedAt());
+        item.put("name", enquiry.getName());
+        item.put("email", enquiry.getEmail());
+        item.put("farmer", enquiry.getName());
+        item.put("userName", enquiry.getName());
+        item.put("userEmail", enquiry.getEmail());
+        return item;
+    }
+
+    private void requireStaffSession(HttpSession session) {
+        Object role = session.getAttribute("adminRole");
+        if (!"ADMIN".equals(role) && !"SUPER_ADMIN".equals(role) && !"SUB_ADMIN".equals(role)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sign in as an admin or sub admin to view this data.");
+        }
+    }
+
+    private void requireAdminSession(HttpSession session) {
+        Object role = session.getAttribute("adminRole");
+        if (!"ADMIN".equals(role) && !"SUPER_ADMIN".equals(role)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an admin or super admin can resolve enquiries.");
+        }
+    }
 }

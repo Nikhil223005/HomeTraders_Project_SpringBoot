@@ -1,22 +1,126 @@
 package com.example.demo.entitys;
 
+import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.OneToMany;
 
 @Entity
-@Table(name="Users_data")
 public class Users {
 	
 	@Id
 	private String uid;
-	private String uname;
+	
+	private String unmae;
+	private String umobile;
 	private String uemail;
-	private String ucontact;
 	private String upass;
-	private String ucpass;
 	
 	
-	
+	public String getUid() {
+		return uid;
+	}
 
-}
+	public void setUid(String uid) {
+		this.uid = uid;
+	}
+
+	public String getUnmae() {
+		return unmae;
+	}
+
+	public void setUnmae(String unmae) {
+		this.unmae = unmae;
+	}
+
+	public String getUmobile() {
+		return umobile;
+	}
+
+	public void setUmobile(String umobile) {
+		this.umobile = umobile;
+	}
+
+	public String getUemail() {
+		return uemail;
+	}
+
+	public void setUemail(String uemail) {
+		this.uemail = uemail;
+	}
+
+	public String getUpass() {
+		return upass;
+	}
+
+	public void setUpass(String upass) {
+		this.upass = upass;
+	}
+
+	public String getUcpass() {
+		return ucpass;
+	}
+
+	public void setUcpass(String ucpass) {
+		this.ucpass = ucpass;
+	}
+
+	public List<Enquiry> getEnquiries() {
+		return enquiries;
+	}
+
+	public void setEnquiries(List<Enquiry> enquiries) {
+		this.enquiries = enquiries;
+	}
+
+	public List<Feedback> getFeedbacks() {
+		return feedbacks;
+	}
+
+	public void setFeedbacks(List<Feedback> feedbacks) {
+		this.feedbacks = feedbacks;
+	}
+
+	public List<TraineeApplication> getTraineeApplications() {
+		return traineeApplications;
+	}
+
+	public void setTraineeApplications(List<TraineeApplication> traineeApplications) {
+		this.traineeApplications = traineeApplications;
+	}
+
+	private String ucpass;
+	private String preferredLanguage = "en";
+
+	public String getPreferredLanguage() {
+		return preferredLanguage;
+	}
+
+	public void setPreferredLanguage(String preferredLanguage) {
+		this.preferredLanguage = preferredLanguage;
+	}
+	
+	
+	// 1. User -> Many Enquiries
+	@OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
+	@JsonIgnore
+	private List<Enquiry> enquiries;
+
+	// 2. User -> Many Feedbacks
+	@OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
+	@JsonIgnore
+	private List<Feedback> feedbacks;
+
+	// 3. User -> Many Trainee Applications
+	@OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
+	@JsonIgnore
+	private List<TraineeApplication> traineeApplications;
+	}
+
+
+
+

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="120" y1="30" x2="802" y2="540" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E9F2DF"/>
+      <stop offset="1" stop-color="#B8D19D"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h960v560H0z"/>
+  <circle cx="760" cy="113" r="43" fill="#FFF6CF"/>
+  <path d="M0 334c130-62 258-51 389 14 164 82 293 63 419-7 55-31 103-45 152-37v256H0V334Z" fill="#91B87A"/>
+  <path d="M0 405c132-42 257-22 383 31 150 64 300 47 435-15 58-26 99-34 142-30v169H0V405Z" fill="#557E4B"/>
+  <path d="M0 466c179-45 324-24 478 27 170 57 317 32 482-23v90H0v-94Z" fill="#795B3D"/>
+  <g stroke="#3D7545" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M477 429c-1-103 6-192 31-284" stroke-width="16"/>
+    <path d="M507 304c-69-67-142-64-179-40 41 69 96 91 179 82" fill="#78A85F" stroke-width="9"/>
+    <path d="M508 260c59-93 138-111 184-92-20 81-80 126-185 135" fill="#9BC476" stroke-width="9"/>
+    <path d="M505 372c73-80 153-87 198-63-35 77-100 112-198 107" fill="#61964F" stroke-width="9"/>
+  </g>
+  <g fill="#35663C" opacity=".8">
+    <circle cx="194" cy="170" r="5"/><circle cx="228" cy="139" r="4"/><circle cx="262" cy="185" r="6"/>
+    <circle cx="669" cy="216" r="5"/><circle cx="710" cy="190" r="4"/><circle cx="739" cy="233" r="6"/>
+  </g>
+  <text x="480" y="520" fill="#FFFFFF" fill-opacity=".85" font-family="Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle" letter-spacing="4">HOMESTEADER CROP GUIDE</text>
+</svg>

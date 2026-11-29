@@ -77,6 +77,7 @@ const english = {
   ask: "Ask a question",
   close: "Close",
   applyAgency: "Apply as an agency",
+  applyTraining: "Apply for training",
   agencyFormIntro: "Tell us how your agency can support local farmers.",
   enquiryFormIntro: "Send your question to the Homesteader team.",
   agencyName: "Agency name",
@@ -152,22 +153,22 @@ const english = {
   marketTitle1: "Plan with",
   marketTitle2: "better information.",
   marketIntro:
-    "View example market-price records. Check the market, date and source before making a selling decision.",
+    "Browse the latest market prices published by the Homesteader team. Confirm current rates with your local market before selling.",
   marketBullets: [
-    "Clear market labels",
-    "Update-date field",
-    "Searchable records",
+    "Crop and market details",
+    "Last-updated dates",
+    "Search published prices",
   ],
   priceExplorer: "PRICE EXPLORER",
-  sampleRecords: "Example market records",
-  demo: "DEMO DATA",
+  sampleRecords: "Latest listings",
+  demo: "PUBLISHED",
   searchPrice: "Search crop or market...",
   crop: "Crop",
   marketName: "Market",
   price: "Price",
-  noPrice: "No matching example records.",
+  noPrice: "No market prices have been published yet.",
   demoOnly:
-    "Illustrative values only — these are not live market prices.",
+    "Prices are entered by local staff and may not reflect real-time rates. Confirm before trading.",
 };
 
 const marathi = {
@@ -184,6 +185,7 @@ const marathi = {
   ask: "प्रश्न विचारा",
   close: "बंद करा",
   applyAgency: "संस्था म्हणून अर्ज करा",
+  applyTraining: "प्रशिक्षणासाठी अर्ज करा",
   agencyFormIntro: "आपली संस्था स्थानिक शेतकऱ्यांना कशी मदत करू शकते ते सांगा.",
   enquiryFormIntro: "होमस्टेडर टीमला आपला प्रश्न पाठवा.",
   agencyName: "संस्थेचे नाव",
@@ -259,22 +261,22 @@ const marathi = {
   marketTitle1: "योग्य माहितीच्या",
   marketTitle2: "आधारे नियोजन करा.",
   marketIntro:
-    "बाजारभावाच्या नमुना नोंदी पाहा. विक्रीचा निर्णय घेण्यापूर्वी बाजारपेठ, दिनांक आणि स्रोत तपासा.",
+    "होमस्टेडर टीमने प्रकाशित केलेले नवीनतम बाजारभाव पहा. विक्रीपूर्वी स्थानिक बाजारातील सध्याचे दर तपासा.",
   marketBullets: [
-    "बाजारपेठेचे नाव",
-    "अपडेट दिनांक",
-    "शोधण्याची सुविधा",
+    "पीक आणि बाजाराची माहिती",
+    "शेवटची अपडेट तारीख",
+    "प्रकाशित दर शोधा",
   ],
   priceExplorer: "बाजारभाव शोधा",
-  sampleRecords: "बाजारभावाच्या नमुना नोंदी",
-  demo: "नमुना माहिती",
+  sampleRecords: "नवीनतम नोंदी",
+  demo: "प्रकाशित",
   searchPrice: "पीक किंवा बाजारपेठ शोधा...",
   crop: "पीक",
   marketName: "बाजारपेठ",
   price: "भाव",
-  noPrice: "नोंद सापडली नाही.",
+  noPrice: "अद्याप बाजारभाव प्रकाशित केलेले नाहीत.",
   demoOnly:
-    "हे फक्त नमुना दर आहेत — हे थेट किंवा आजचे बाजारभाव नाहीत.",
+    "हे दर स्थानिक कर्मचाऱ्यांनी नोंदवले आहेत आणि थेट बाजारभाव नसू शकतात. व्यवहारापूर्वी खात्री करा.",
 };
 
 export const copy = { en: english, mr: marathi };

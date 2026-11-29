@@ -1,0 +1,132 @@
+.agency-login-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  background: linear-gradient(135deg, #eff6ef, #f8faf6 55%, #e8f1e7);
+  color: #23392d;
+  font-family: "DM Sans", Arial, sans-serif;
+}
+
+.agency-login-card {
+  width: min(440px, 100%);
+  padding: 38px;
+  border: 1px solid #e3ebe2;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 24px 70px #183d2517;
+}
+
+.agency-login-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #1b382a;
+  font-size: 19px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.agency-login-brand span {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 11px;
+  background: #e8f4ec;
+  color: #176444;
+}
+
+.agency-login-eyebrow {
+  margin: 34px 0 8px;
+  color: #46845e;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+}
+
+.agency-login-card h1 {
+  margin: 0;
+  color: #1b3525;
+  font-size: 30px;
+}
+
+.agency-login-intro,
+.agency-login-footnote {
+  color: #718074;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.agency-login-card form {
+  display: grid;
+  gap: 16px;
+  margin-top: 25px;
+}
+
+.agency-login-card label {
+  display: grid;
+  gap: 7px;
+  color: #344a39;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.agency-login-card input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #dfe7d9;
+  border-radius: 8px;
+  outline: none;
+}
+
+.agency-login-card input:focus {
+  border-color: #39734a;
+  box-shadow: 0 0 0 3px #39734a18;
+}
+
+.agency-login-card form button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  margin-top: 4px;
+  padding: 13px;
+  border: 0;
+  border-radius: 8px;
+  background: #176444;
+  color: #fff;
+  font-weight: 700;
+}
+
+.agency-login-card form button:disabled {
+  opacity: .7;
+  cursor: wait;
+}
+
+.agency-login-error {
+  padding: 11px 13px;
+  border-radius: 8px;
+  background: #fff1f0;
+  color: #a52c23;
+  font-size: 13px;
+}
+
+.agency-login-footnote {
+  margin: 17px 0;
+  font-size: 11px;
+}
+
+.agency-login-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #34704d;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 480px) {
+  .agency-login-card { padding: 27px 22px; }
+}
