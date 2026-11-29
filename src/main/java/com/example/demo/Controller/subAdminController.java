@@ -30,6 +30,12 @@ public class subAdminController {
 
 	@PostMapping("/saveSub")
 	public String savesubadmin(@RequestBody SubAdmin subadmin) {
+		if (subadmin.getSpass() == null || subadmin.getSpass().length() < 8) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must contain at least 8 characters.");
+		}
+		if (subadmin.getScpass() != null && !subadmin.getSpass().equals(subadmin.getScpass())) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Passwords do not match.");
+		}
 		
 		subadmin.setSid(UUID.randomUUID().toString());
 		subadmin.setSrole("SUB_ADMIN");

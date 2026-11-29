@@ -272,6 +272,7 @@ export default function SubAdminRegister() {
                   placeholder="Re-enter password"
                   value={form.confirmPassword}
                   onChange={handleChange}
+                  minLength={8}
                   required
                 />
               </div>

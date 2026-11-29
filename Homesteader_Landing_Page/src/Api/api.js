@@ -1,5 +1,6 @@
-const configuredApiUrl = (import.meta.env.VITE_API_BASE_URL || "https://hometraders-project-springboot-1.onrender.com")
-  .replace(/\/+$/, "");
+const configuredApiUrl = import.meta.env.DEV
+  ? (import.meta.env.VITE_API_BASE_URL || "http://localhost:8080").replace(/\/+$/, "")
+  : "";
 const API_BASE_URL = configuredApiUrl.endsWith("/api")
   ? configuredApiUrl
   : `${configuredApiUrl}/api`;

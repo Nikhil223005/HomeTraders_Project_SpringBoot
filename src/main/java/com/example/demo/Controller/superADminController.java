@@ -47,6 +47,9 @@ public class superADminController {
     // 1. Create Admin
     @PostMapping("/save")
     public String saveAdmin(@RequestBody SuperAdmin admin) {
+        if (admin.getSaPass() == null || admin.getSaPass().length() < 8) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must contain at least 8 characters.");
+        }
         admin.setSaId(UUID.randomUUID().toString());
         admin.setSaRole("ADMIN");
         as.saveAdmin(admin);

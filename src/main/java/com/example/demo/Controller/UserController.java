@@ -30,6 +30,9 @@ public class UserController {
 				|| user.getUpass() == null || user.getUpass().isBlank()) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email and password are required.");
 		}
+		if (user.getUpass().length() < 8) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must contain at least 8 characters.");
+		}
 		if (user.getUcpass() != null && !user.getUpass().equals(user.getUcpass())) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Passwords do not match.");
 		}
