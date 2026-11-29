@@ -27,15 +27,6 @@ import jakarta.servlet.http.HttpSession;
 
 @RestController
 @RequestMapping("/api/superadmin")
-@CrossOrigin(
-	    origins = {
-	            "http://localhost:3000",
-	            "http://localhost:5173",
-	            "https://hometraders-project-springboot.netlify.app",
-	            "https://6b0bfc3399f9ac84a421da64--hometraders-project-springboot.netlify.app"
-	        },
-	        allowCredentials = "true"
-	    )
 public class superADminController {
 
     @Autowired

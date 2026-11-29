@@ -17,6 +17,7 @@ public class CorsConfig implements WebMvcConfigurer {
 	                    "https://hometraders-project-springboot.netlify.app",
 	                    "https://6b0bfc3399f9ac84a421da64--hometraders-project-springboot.netlify.app"
 	            )
+	            .allowedOriginPatterns("https://*--hometraders-project-springboot.netlify.app")
 	            .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
 	            .allowedHeaders("*")
 	            .allowCredentials(true);

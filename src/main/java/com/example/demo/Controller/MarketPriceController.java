@@ -32,6 +32,7 @@ import jakarta.servlet.http.HttpSession;
 	            "https://hometraders-project-springboot.netlify.app",
 	            "https://6b0bfc3399f9ac84a421da64--hometraders-project-springboot.netlify.app"
 	        },
+	        originPatterns = "https://*--hometraders-project-springboot.netlify.app",
 	        allowCredentials = "true"
 	    )
 public class MarketPriceController {

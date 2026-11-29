@@ -1,11 +1,15 @@
-const API_BASE_URL = "https://hometraders-project-springboot-1.onrender.com";
+const configuredApiUrl = (import.meta.env.VITE_API_BASE_URL || "https://hometraders-project-springboot-1.onrender.com")
+  .replace(/\/+$/, "");
+const API_BASE_URL = configuredApiUrl.endsWith("/api")
+  ? configuredApiUrl
+  : `${configuredApiUrl}/api`;
 const request = async (path, { method = "GET", data, credentials = "omit" } = {}) => {
   let response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       method,
       credentials,
-      headers: { "Content-Type": "application/json" },
+      ...(data === undefined ? {} : { headers: { "Content-Type": "application/json" } }),
       ...(data === undefined ? {} : { body: JSON.stringify(data) }),
     });
   } catch (cause) {
