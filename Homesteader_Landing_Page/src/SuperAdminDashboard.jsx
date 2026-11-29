@@ -144,13 +144,12 @@ export default function SuperAdminDashboard() {
       ];
       const failedRequests = requestResults
         .filter(([, result]) => result.status === "rejected");
-      if (failedRequests.some(([, result]) => [401, 403].includes(result.reason.response?.status))) {
-        sessionStorage.removeItem("superAdmin");
-        navigate("/superadmin-login", { replace: true });
-        return;
-      }
       if (failedRequests.length > 0) {
-        setError(`Could not load ${failedRequests.map(([name]) => name).join(", ")}.`);
+        const failures = failedRequests.map(([name, result]) => {
+          const status = result.reason.response?.status;
+          return status ? `${name} (${status})` : name;
+        });
+        setError(`Your admin session is active, but could not load ${failures.join(", ")}.`);
       }
     } catch (sessionError) {
       if ([401, 403].includes(sessionError.response?.status)) {

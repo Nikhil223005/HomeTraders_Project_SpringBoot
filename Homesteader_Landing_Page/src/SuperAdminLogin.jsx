@@ -1,7 +1,7 @@
 
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { loginSuperAdmin } from "./Api/api.js";
+import { getAdminSession, loginSuperAdmin } from "./Api/api.js";
 import "./SuperAdminLogin.css";
 
 export default function SuperAdminLogin() {
@@ -34,32 +34,58 @@ export default function SuperAdminLogin() {
         return;
       }
 
- const role = String(admin.role || admin.saRole || admin.sa_role || admin.srole || "").toUpperCase();
- if (role === "SUB_ADMIN") {
-   sessionStorage.removeItem("superAdmin");
-   sessionStorage.setItem(
-     "subAdmin",
-     JSON.stringify({
-       sid: admin.sid || admin.id,
-       sname: admin.sname || admin.name || admin.saName || admin.sa_name,
-       semail: admin.semail || admin.email || admin.saEmail || admin.sa_email,
-       srole: role,
-     })
-   );
-   navigate("/subadmin-dashboard", { replace: true });
-   return;
- }
+      const role = String(admin.role || admin.saRole || admin.sa_role || admin.srole || "").toUpperCase();
+      let sessionResponse;
+      try {
+        sessionResponse = await getAdminSession();
+      } catch (sessionError) {
+        const status = sessionError.response?.status;
+        setError(
+          status
+            ? `Sign-in succeeded, but the server session check failed (${status}). Please try again.`
+            : `Sign-in succeeded, but the server session could not be verified: ${sessionError.message}`
+        );
+        return;
+      }
 
- sessionStorage.removeItem("subAdmin");
- sessionStorage.setItem(
-  "superAdmin",
-  JSON.stringify({
-    sa_id: admin.id || admin.saId || admin.sa_id,
-    sa_name: admin.name || admin.saName || admin.sa_name, // FIX HERE
-    sa_email: admin.email || admin.saEmail || admin.sa_email,
-    sa_role: admin.role || admin.saRole || admin.sa_role,
-  })
-);
+      const sessionRole = String(sessionResponse.data?.role || "").toUpperCase();
+      if (!["ADMIN", "SUPER_ADMIN", "SUB_ADMIN"].includes(sessionRole)) {
+        setError("Sign-in succeeded, but the server session could not be verified. Please try again.");
+        return;
+      }
+      if (role === "SUB_ADMIN") {
+        if (sessionRole !== "SUB_ADMIN") {
+          setError("The signed-in account role did not match the server session.");
+          return;
+        }
+        sessionStorage.removeItem("superAdmin");
+        sessionStorage.setItem(
+          "subAdmin",
+          JSON.stringify({
+            sid: admin.sid || admin.id,
+            sname: admin.sname || admin.name || admin.saName || admin.sa_name,
+            semail: admin.semail || admin.email || admin.saEmail || admin.sa_email,
+            srole: role,
+          })
+        );
+        navigate("/subadmin-dashboard", { replace: true });
+        return;
+      }
+      if (!["ADMIN", "SUPER_ADMIN"].includes(sessionRole)) {
+        setError("The signed-in account role did not match the server session.");
+        return;
+      }
+
+      sessionStorage.removeItem("subAdmin");
+      sessionStorage.setItem(
+        "superAdmin",
+        JSON.stringify({
+          sa_id: admin.id || admin.saId || admin.sa_id,
+          sa_name: admin.name || admin.saName || admin.sa_name,
+          sa_email: admin.email || admin.saEmail || admin.sa_email,
+          sa_role: admin.role || admin.saRole || admin.sa_role,
+        })
+      );
       navigate("/superadmin-dashboard", { replace: true });
     } catch (loginError) {
       if (loginError.response?.status === 401) {
