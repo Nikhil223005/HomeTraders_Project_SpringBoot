@@ -15,6 +15,7 @@ public class CorsConfig implements WebMvcConfigurer {
 	                    "http://localhost:5173",
 	                    "http://localhost:3000",
 	                    "https://hometraders-project-springboot.netlify.app",
+	                    "https://6b0bfabbd8fb250eb680efe2--hometraders-project-springboot.netlify.app",
 	                    "https://6b0bfc3399f9ac84a421da64--hometraders-project-springboot.netlify.app"
 	            )
 	            .allowedOriginPatterns("https://*--hometraders-project-springboot.netlify.app")

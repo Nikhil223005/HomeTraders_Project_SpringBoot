@@ -30,6 +30,7 @@ import jakarta.servlet.http.HttpSession;
 	            "http://localhost:3000",
 	            "http://localhost:5173",
 	            "https://hometraders-project-springboot.netlify.app",
+	            "https://6b0bfabbd8fb250eb680efe2--hometraders-project-springboot.netlify.app",
 	            "https://6b0bfc3399f9ac84a421da64--hometraders-project-springboot.netlify.app"
 	        },
 	        originPatterns = "https://*--hometraders-project-springboot.netlify.app",
