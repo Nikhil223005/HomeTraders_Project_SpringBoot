@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import com.example.demo.service.EmailService;
 
 import com.example.demo.ServiseLayer.UserInterface;
 import com.example.demo.entitys.Users;
@@ -24,26 +25,51 @@ public class UserController {
 	@Autowired
 	UserInterface ui;
 	
-    @PostMapping("/saveuser")
-	public String saveUser(@RequestBody Users user) {
-		if (user.getUemail() == null || user.getUemail().isBlank()
-				|| user.getUpass() == null || user.getUpass().isBlank()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email and password are required.");
-		}
-		if (user.getUpass().length() < 8) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must contain at least 8 characters.");
-		}
-		if (user.getUcpass() != null && !user.getUpass().equals(user.getUcpass())) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Passwords do not match.");
-		}
-		if (ui.findUserByEmail(user.getUemail().trim()).isPresent()) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with this email already exists.");
-		}
-		user.setUid(UUID.randomUUID().toString());
-		user.setUemail(user.getUemail().trim());
-		ui.saveUser(user);
-		return "User registered successfully.";
-	}
+
+	@Autowired
+	EmailService emailService;
+
+
+@PostMapping("/saveuser")
+public String saveUser(@RequestBody Users user) {
+
+    if (user.getUemail() == null || user.getUemail().isBlank()
+            || user.getUpass() == null || user.getUpass().isBlank()) {
+        throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST, "Email and password are required.");
+    }
+
+    if (user.getUpass().length() < 8) {
+        throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST, "Password must contain at least 8 characters.");
+    }
+
+    if (user.getUcpass() != null && !user.getUpass().equals(user.getUcpass())) {
+        throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST, "Passwords do not match.");
+    }
+
+    if (ui.findUserByEmail(user.getUemail().trim()).isPresent()) {
+        throw new ResponseStatusException(
+            HttpStatus.CONFLICT, "An account with this email already exists.");
+    }
+
+    user.setUid(UUID.randomUUID().toString());
+    user.setUemail(user.getUemail().trim());
+
+    ui.saveUser(user);
+
+    try {
+        emailService.sendRegistrationEmail(
+            user.getUemail(),
+            user.getUnmae()
+        );
+    } catch (Exception e) {
+        System.err.println("Welcome email could not be sent: " + e.getMessage());
+    }
+
+    return "User registered successfully.";
+}
 
 	@PostMapping("/user/login")
 	public Map<String, Object> login(@RequestBody Map<String, String> credentials) {
