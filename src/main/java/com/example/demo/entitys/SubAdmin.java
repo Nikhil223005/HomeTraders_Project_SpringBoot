@@ -2,6 +2,7 @@ package com.example.demo.entitys;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 @Entity
 public class SubAdmin {
@@ -44,12 +45,14 @@ public class SubAdmin {
 	public void setSrole(String srole) {
 		this.srole = srole;
 	}
+	@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
 	public String getSpass() {
 		return spass;
 	}
 	public void setSpass(String spass) {
 		this.spass = spass;
 	}
+	@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
 	public String getScpass() {
 		return scpass;
 	}

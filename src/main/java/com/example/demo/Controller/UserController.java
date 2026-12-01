@@ -1,10 +1,18 @@
 package com.example.demo.Controller;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Base64;
 import java.util.UUID;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -16,6 +24,8 @@ import org.springframework.web.server.ResponseStatusException;
 import com.example.demo.service.EmailService;
 
 import com.example.demo.ServiseLayer.UserInterface;
+import com.example.demo.Repos.PasswordResetTokenRepo;
+import com.example.demo.entitys.PasswordResetToken;
 import com.example.demo.entitys.Users;
 
 @RestController
@@ -29,6 +39,13 @@ public class UserController {
 	@Autowired
 	EmailService emailService;
 
+	@Autowired
+	PasswordResetTokenRepo passwordResetTokenRepo;
+
+	@Value("${app.frontend-url:http://localhost:5173}")
+	private String frontendUrl;
+
+	private final SecureRandom secureRandom = new SecureRandom();
 
 @PostMapping("/saveuser")
 public String saveUser(@RequestBody Users user) {
@@ -81,6 +98,11 @@ public String saveUser(@RequestBody Users user) {
 
 		Users user = ui.authenticateUser(email.trim(), password)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password."));
+		try {
+			emailService.sendLoginNotification(user.getUemail(), user.getUnmae());
+		} catch (Exception e) {
+			System.err.println("Login notification email could not be sent: " + e.getMessage());
+		}
 		Map<String, Object> profile = new LinkedHashMap<>();
 		profile.put("id", user.getUid());
 		profile.put("uid", user.getUid());
@@ -89,6 +111,64 @@ public String saveUser(@RequestBody Users user) {
 		profile.put("email", user.getUemail());
 		profile.put("language", user.getPreferredLanguage() == null ? "en" : user.getPreferredLanguage());
 		return Map.of("status", "success", "user", profile);
+	}
+
+	@PostMapping("/user/forgot-password")
+	public Map<String, String> requestPasswordReset(@RequestBody Map<String, String> request) {
+		String email = request.get("email");
+		if (email == null || email.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is required.");
+		}
+		ui.findUserByEmail(email.trim()).ifPresent(user -> {
+			byte[] randomBytes = new byte[32];
+			secureRandom.nextBytes(randomBytes);
+			String token = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
+
+			PasswordResetToken resetToken = new PasswordResetToken();
+			resetToken.setTokenHash(hashToken(token));
+			resetToken.setUserId(user.getUid());
+			resetToken.setExpiresAt(Instant.now().plus(30, ChronoUnit.MINUTES));
+			passwordResetTokenRepo.deleteByUserId(user.getUid());
+			passwordResetTokenRepo.save(resetToken);
+
+			String resetLink = frontendUrl.replaceAll("/+$", "") + "/reset-password?token=" + token;
+			emailService.sendPasswordResetEmail(user.getUemail(), user.getUnmae(), resetLink);
+		});
+		return Map.of("message", "If an account exists for that email, a password reset link has been sent.");
+	}
+
+	@PostMapping("/user/reset-password")
+	public Map<String, String> resetPassword(@RequestBody Map<String, String> request) {
+		String token = request.get("token");
+		String password = request.get("password");
+		String confirmPassword = request.get("confirmPassword");
+		validateNewPassword(password, confirmPassword);
+		if (token == null || token.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password reset token is required.");
+		}
+
+		PasswordResetToken resetToken = passwordResetTokenRepo.findById(hashToken(token))
+				.filter(saved -> saved.getExpiresAt().isAfter(Instant.now()))
+				.orElseThrow(() -> new ResponseStatusException(
+						HttpStatus.BAD_REQUEST, "This password reset link is invalid or has expired."));
+		ui.updatePassword(resetToken.getUserId(), password);
+		passwordResetTokenRepo.deleteByUserId(resetToken.getUserId());
+		return Map.of("message", "Your password has been reset. You can now sign in.");
+	}
+
+	@PutMapping("/user/{id}/password")
+	public Map<String, String> changePassword(
+			@PathVariable String id, @RequestBody Map<String, String> request) {
+		String currentPassword = request.get("currentPassword");
+		String newPassword = request.get("newPassword");
+		validateNewPassword(newPassword, request.get("confirmPassword"));
+		if (currentPassword == null || currentPassword.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is required.");
+		}
+		if (!ui.changePassword(id, currentPassword, newPassword)) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Current password is incorrect.");
+		}
+		return Map.of("message", "Password changed successfully.");
 	}
 
 	@PutMapping("/user/{id}/language")
@@ -103,5 +183,24 @@ public String saveUser(@RequestBody Users user) {
 		user.setPreferredLanguage(language);
 		ui.updateUser(user);
 		return Map.of("language", language);
+	}
+
+	private void validateNewPassword(String password, String confirmPassword) {
+		if (password == null || password.length() < 8) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must contain at least 8 characters.");
+		}
+		if (!password.equals(confirmPassword)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Passwords do not match.");
+		}
+	}
+
+	private String hashToken(String token) {
+		try {
+			byte[] digest = MessageDigest.getInstance("SHA-256")
+					.digest(token.getBytes(StandardCharsets.UTF_8));
+			return Base64.getEncoder().encodeToString(digest);
+		} catch (NoSuchAlgorithmException e) {
+			throw new IllegalStateException("SHA-256 is unavailable.", e);
+		}
 	}
 }

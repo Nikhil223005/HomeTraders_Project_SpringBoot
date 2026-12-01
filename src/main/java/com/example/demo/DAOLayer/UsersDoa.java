@@ -80,4 +80,31 @@ public class UsersDoa implements UserInterface {
 	public void updateUser(Users user) {
 		userRepo.save(user);
 	}
+
+	@Override
+	public boolean changePassword(String id, String currentPassword, String newPassword) {
+		Optional<Users> userResult = userRepo.findById(id);
+		if (userResult.isEmpty() || !passwordMatches(userResult.get().getUpass(), currentPassword)) {
+			return false;
+		}
+		updatePassword(id, newPassword);
+		return true;
+	}
+
+	@Override
+	public void updatePassword(String id, String newPassword) {
+		Users user = userRepo.findById(id).orElseThrow();
+		user.setUpass(passwordEncoder.encode(newPassword));
+		user.setUcpass(null);
+		userRepo.save(user);
+	}
+
+	private boolean passwordMatches(String storedPassword, String password) {
+		if (storedPassword == null || password == null) {
+			return false;
+		}
+		return BCRYPT_HASH.matcher(storedPassword).matches()
+				? passwordEncoder.matches(password, storedPassword)
+				: storedPassword.equals(password);
+	}
 }

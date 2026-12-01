@@ -18,4 +18,8 @@ public interface UserInterface {
 	public Optional<Users> findUserById(String id);
 
 	public void updateUser(Users user);
+
+	public boolean changePassword(String id, String currentPassword, String newPassword);
+
+	public void updatePassword(String id, String newPassword);
 }

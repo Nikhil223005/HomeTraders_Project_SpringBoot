@@ -12,7 +12,7 @@ import com.example.demo.entitys.SuperAdmin;
 @Repository
 public interface superadminrepo extends JpaRepository<SuperAdmin, String>{
 
-	 Optional<SuperAdmin> findBySaEmailAndSaPass(String saEmail, String saPass);
+	 Optional<SuperAdmin> findBySaEmailIgnoreCase(String saEmail);
 
 	 boolean existsBySaEmailIgnoreCase(String saEmail);
 }

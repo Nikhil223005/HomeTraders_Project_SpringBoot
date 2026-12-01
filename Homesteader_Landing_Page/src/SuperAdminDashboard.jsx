@@ -17,6 +17,7 @@ import {
   deleteApprovedAgency,
   updateAgencyApplicationStatus,
   updateEnquiryStatus,
+  changeStaffPassword,
 } from "./Api/api.js";
 import cropFallback from "./assets/crop-fallback.svg";
 import "./SuperAdminDashboard.css";
@@ -93,6 +94,12 @@ export default function SuperAdminDashboard() {
   const [rejectionNote, setRejectionNote] = useState("");
   const [resolvingEnquiry, setResolvingEnquiry] = useState(null);
   const [resolutionNote, setResolutionNote] = useState("");
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
 
   const loadRequests = useCallback(async () => {
     setError("");
@@ -202,6 +209,22 @@ export default function SuperAdminDashboard() {
     }
     sessionStorage.removeItem("superAdmin");
     navigate("/superadmin-login", { replace: true });
+  };
+
+  const submitPasswordChange = async (event) => {
+    event.preventDefault();
+    setError("");
+    setSuccessMessage("");
+    setIsChangingPassword(true);
+    try {
+      await changeStaffPassword(passwordForm);
+      setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      setSuccessMessage("Your password has been changed.");
+    } catch (changeError) {
+      setError(changeError.message || "Could not change your password.");
+    } finally {
+      setIsChangingPassword(false);
+    }
   };
 
   const updateEnquiry = async (enquiry, status, reply = "") => {
@@ -616,6 +639,19 @@ export default function SuperAdminDashboard() {
             <span>{successMessage}</span>
             <button type="button" aria-label="Dismiss notification" onClick={() => setSuccessMessage("")}>×</button>
           </div>
+        )}
+        {section === "Settings" && (
+          <section className="sa-request-section">
+            <div className="sa-section-heading">
+              <div><h2>Change password</h2><p>Verify your current password before setting a new one.</p></div>
+            </div>
+            <form className="sa-catalog-form" onSubmit={submitPasswordChange}>
+              <label>Current password<input type="password" autoComplete="current-password" required value={passwordForm.currentPassword} onChange={(event) => setPasswordForm({ ...passwordForm, currentPassword: event.target.value })} /></label>
+              <label>New password<input type="password" autoComplete="new-password" minLength="8" required value={passwordForm.newPassword} onChange={(event) => setPasswordForm({ ...passwordForm, newPassword: event.target.value })} /></label>
+              <label>Confirm new password<input type="password" autoComplete="new-password" minLength="8" required value={passwordForm.confirmPassword} onChange={(event) => setPasswordForm({ ...passwordForm, confirmPassword: event.target.value })} /></label>
+              <button className="sa-accept" type="submit" disabled={isChangingPassword}>{isChangingPassword ? "Changing..." : "Change password"}</button>
+            </form>
+          </section>
         )}
 
         {section === "Dashboard" && (

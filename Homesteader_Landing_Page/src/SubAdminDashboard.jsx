@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import {
-    Activity, ArrowDownRight, ArrowUpRight, BookOpen, Check, ChevronRight,
+    Activity, ArrowDownRight, ArrowUpRight, BookOpen, Check, ChevronRight, KeyRound,
     CircleHelp, CloudSun, FileText, FlaskConical, GraduationCap, LayoutDashboard, Leaf,
     LogOut, Menu, MessageSquareText, Plus, Search, Sprout, Star, Trash2,
     TrendingUp, X,
@@ -29,6 +29,7 @@ import {
     createFertilizer,
     updateFertilizer,
     deleteFertilizer,
+    changeStaffPassword,
 } from "./Api/api.js";
 import "./SubAdminDashboard.css";
 import "./AgencyWorkspace.css";
@@ -46,6 +47,7 @@ const navigation = [
     { id: "enquiries", label: "Enquiries", icon: MessageSquareText },
     { id: "applications", label: "Agency applications", icon: FileText },
     { id: "feedback", label: "Feedback", icon: Star },
+    { id: "settings", label: "Change password", icon: KeyRound },
 ];
 const agencyNavigation = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -102,6 +104,8 @@ export default function SubAdminDashboard() {
     const [editingFertilizerId, setEditingFertilizerId] = useState(null);
     const [savingSoilId, setSavingSoilId] = useState(null);
     const [notice, setNotice] = useState("");
+    const [passwordForm, setPasswordForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
+    const [isChangingPassword, setIsChangingPassword] = useState(false);
     const agency = useMemo(() => readProfile("agencyProfile"), []);
     const admin = useMemo(() => readProfile("subAdmin"), []);
     const isAgency = Boolean(agency.id);
@@ -233,6 +237,21 @@ export default function SubAdminDashboard() {
         sessionStorage.removeItem(isAgency ? "agencyProfile" : "subAdmin");
         if (isAgency) logoutAgency().catch((error) => console.error("Could not complete agency sign out.", error));
         navigate(isAgency ? "/agency-login" : "/superadmin-login", { replace: true });
+    };
+    const submitPasswordChange = async (event) => {
+        event.preventDefault();
+        setRemoteError("");
+        setNotice("");
+        setIsChangingPassword(true);
+        try {
+            await changeStaffPassword(passwordForm);
+            setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+            setNotice("Your password has been changed.");
+        } catch (changeError) {
+            setRemoteError(changeError.message || "Could not change your password.");
+        } finally {
+            setIsChangingPassword(false);
+        }
     };
     const chooseSection = (nextSection) => {
         setSection(nextSection);
@@ -659,7 +678,17 @@ export default function SubAdminDashboard() {
                             )}
                         </section>
                     )}
-
+                    {section === "settings" && !isAgency && (
+                        <section className="subdash-panel">
+                            <PanelHeading title="Change password" subtitle="Verify your current password before setting a new one." />
+                            <form className="subdash-edit-form" onSubmit={submitPasswordChange}>
+                                <label>Current password<input type="password" autoComplete="current-password" required value={passwordForm.currentPassword} onChange={(event) => setPasswordForm({ ...passwordForm, currentPassword: event.target.value })} /></label>
+                                <label>New password<input type="password" autoComplete="new-password" minLength="8" required value={passwordForm.newPassword} onChange={(event) => setPasswordForm({ ...passwordForm, newPassword: event.target.value })} /></label>
+                                <label>Confirm new password<input type="password" autoComplete="new-password" minLength="8" required value={passwordForm.confirmPassword} onChange={(event) => setPasswordForm({ ...passwordForm, confirmPassword: event.target.value })} /></label>
+                                <div className="subdash-form-buttons"><button type="submit" className="subdash-primary-button" disabled={isChangingPassword}><KeyRound size={16} />{isChangingPassword ? "Changing..." : "Change password"}</button></div>
+                            </form>
+                        </section>
+                    )}
                     <footer className="subdash-footer"><span>© 2026 Homesteader Agriculture Management</span><span><Activity size={14} /> {isAgency ? "Agency updates are published to the farmer workspace" : "Crop, price, and feedback records saved on server"}</span></footer>
                 </main>
             </div>

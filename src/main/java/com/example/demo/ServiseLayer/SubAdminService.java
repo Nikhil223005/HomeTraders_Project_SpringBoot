@@ -18,5 +18,7 @@ public interface SubAdminService {
 	 public Optional<SubAdmin> updateSubAdmin(String sid, SubAdmin updates);
 
 	 public boolean deleteSubAdmin(String sid);
+
+	 public boolean changePassword(String id, String currentPassword, String newPassword);
 	
 }

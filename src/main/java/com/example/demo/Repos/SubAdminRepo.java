@@ -9,6 +9,6 @@ import com.example.demo.entitys.SubAdmin;
 @Repository
 public interface SubAdminRepo extends JpaRepository<SubAdmin, String> {
 
-	Optional<SubAdmin> findBySemailIgnoreCaseAndSpass(String semail, String spass);
+	Optional<SubAdmin> findBySemailIgnoreCase(String semail);
 
 }

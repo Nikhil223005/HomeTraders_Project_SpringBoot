@@ -14,4 +14,6 @@ public interface SuperAdminLayer {
 
 	boolean adminEmailExists(String email);
 
+	boolean changePassword(String id, String currentPassword, String newPassword);
+
 }

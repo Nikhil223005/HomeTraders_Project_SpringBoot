@@ -12,6 +12,7 @@ import AgencyLogin from "./AgencyLogin.jsx";
 import ApplyAgencyPage from "./pages/ApplyAgencyPage.jsx";
 import ApplyTrainingPage from "./pages/ApplyTrainingPage.jsx";
 import TrainingPaymentPage from "./pages/TrainingPaymentPage.jsx";
+import PasswordResetPage from "./pages/PasswordResetPage.jsx";
 import "./index.css";
 
 createRoot(document.getElementById("root")).render(
@@ -40,6 +41,7 @@ createRoot(document.getElementById("root")).render(
           path="/dashboard"
           element={<UserDashboard />}
         />
+        <Route path="/reset-password" element={<PasswordResetPage />} />
       </Routes>
     </BrowserRouter>
   </React.StrictMode>

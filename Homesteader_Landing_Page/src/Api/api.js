@@ -110,6 +110,12 @@ export const registerUser = (data) =>
     ucpass: data.confirmPassword,
   });
 export const loginUser = (data) => post("/user/login", data);
+export const requestUserPasswordReset = (email) =>
+  post("/user/forgot-password", { email });
+export const resetUserPassword = (token, password, confirmPassword) =>
+  post("/user/reset-password", { token, password, confirmPassword });
+export const changeUserPassword = (userId, data) =>
+  put(`/user/${encodeURIComponent(userId)}/password`, data);
 export const getMarketPrices = () => get("/market-prices");
 export const getMyEnquiries = (userId) =>
   get(`/enquiry/user/${encodeURIComponent(userId)}`);
@@ -119,6 +125,7 @@ export const getMyTrainings = (userId) =>
 export const getProperties = () => get("/properties");
 export const loginSuperAdmin = (data) => adminPost("/superadmin/login", data);
 export const getAdminSession = () => adminGet("/superadmin/getSession");
+export const changeStaffPassword = (data) => adminPut("/superadmin/password", data);
 export const logoutSuperAdmin = () => adminPost("/superadmin/logout", {});
 export const registerSuperAdmin = (data) => adminPost("/superadmin/admins", data);
 export const getSubAdmins = () => adminGet("/fetchdata");

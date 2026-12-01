@@ -45,10 +45,17 @@ public class superADminController {
     EnquiryRepo enquiryRepo;
 
     // 1. Create Admin
-    @PostMapping("/save")
+    @PostMapping({"/save", "/admins"})
     public String saveAdmin(@RequestBody SuperAdmin admin) {
+        if (admin.getSaEmail() == null || admin.getSaEmail().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is required.");
+        }
         if (admin.getSaPass() == null || admin.getSaPass().length() < 8) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must contain at least 8 characters.");
+        }
+        admin.setSaEmail(admin.getSaEmail().trim());
+        if (as.adminEmailExists(admin.getSaEmail())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with this email already exists.");
         }
         admin.setSaId(UUID.randomUUID().toString());
         admin.setSaRole("ADMIN");
@@ -60,10 +67,14 @@ public class superADminController {
     public Map<String, Object> login(@RequestBody Map<String, String> data, HttpSession session) {
         String email = data.get("email");
         String password = data.get("password");
+        if (email == null || email.isBlank() || password == null || password.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email and password are required.");
+        }
 
-        Optional<SuperAdmin> superAdmin = as.getAdmin(email, password);
+        Optional<SuperAdmin> superAdmin = as.getAdmin(email.trim(), password);
         if (superAdmin.isPresent()) {
             SuperAdmin admin = superAdmin.get();
+            session.setAttribute("adminId", admin.getSaId());
             session.setAttribute("adminName", admin.getSaName());
             session.setAttribute("adminEmail", admin.getSaEmail());
             session.setAttribute("adminRole", "ADMIN");
@@ -79,9 +90,10 @@ public class superADminController {
             return Map.of("status", "success", "admin", profile);
         }
 
-        Optional<SubAdmin> subAdmin = subAdminService.authenticateSubAdmin(email, password);
+        Optional<SubAdmin> subAdmin = subAdminService.authenticateSubAdmin(email.trim(), password);
         if (subAdmin.isPresent()) {
             SubAdmin admin = subAdmin.get();
+            session.setAttribute("adminId", admin.getSid());
             session.setAttribute("adminName", admin.getSname());
             session.setAttribute("adminEmail", admin.getSemail());
             session.setAttribute("adminRole", "SUB_ADMIN");
@@ -97,7 +109,42 @@ public class superADminController {
             return Map.of("status", "success", "admin", profile);
         }
 
-        return Map.of("status", "fail", "message", "Invalid email or password");
+        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password.");
+    }
+
+    @PutMapping("/password")
+    public Map<String, String> changePassword(
+            @RequestBody Map<String, String> data, HttpSession session) {
+        String role = (String) session.getAttribute("adminRole");
+        String id = (String) session.getAttribute("adminId");
+        String currentPassword = data.get("currentPassword");
+        String newPassword = data.get("newPassword");
+        String confirmPassword = data.get("confirmPassword");
+        if (role == null || id == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in again to change your password.");
+        }
+        if (newPassword == null || newPassword.length() < 8) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must contain at least 8 characters.");
+        }
+        if (!newPassword.equals(confirmPassword)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Passwords do not match.");
+        }
+        if (currentPassword == null || currentPassword.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is required.");
+        }
+
+        boolean updated;
+        if ("SUB_ADMIN".equals(role)) {
+            updated = subAdminService.changePassword(id, currentPassword, newPassword);
+        } else if ("ADMIN".equals(role) || "SUPER_ADMIN".equals(role)) {
+            updated = as.changePassword(id, currentPassword, newPassword);
+        } else {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only admins and sub admins can change passwords.");
+        }
+        if (!updated) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Current password is incorrect.");
+        }
+        return Map.of("message", "Password changed successfully.");
     }
     
     @GetMapping("/getSession")

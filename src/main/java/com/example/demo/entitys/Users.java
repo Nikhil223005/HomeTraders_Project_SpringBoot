@@ -3,6 +3,7 @@ package com.example.demo.entitys;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
@@ -53,6 +54,7 @@ public class Users {
 		this.uemail = uemail;
 	}
 
+	@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
 	public String getUpass() {
 		return upass;
 	}
@@ -61,6 +63,7 @@ public class Users {
 		this.upass = upass;
 	}
 
+	@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
 	public String getUcpass() {
 		return ucpass;
 	}

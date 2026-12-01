@@ -12,7 +12,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { loginUser, registerUser } from "./Api/api.js";
+import { loginUser, registerUser, requestUserPasswordReset } from "./Api/api.js";
 import "./UserAuthModal.css";
 
 const getUserFromResponse = (response) => {
@@ -54,6 +54,7 @@ export default function UserAuthModal({ onClose, onSuccess }) {
   const firstFieldRef = useRef(null);
 
   const isRegister = mode === "register";
+  const isForgot = mode === "forgot";
   const passwordStrength = getPasswordStrength(form.password);
   const strengthLabels = ["Too short", "Weak", "Fair", "Good", "Strong"];
 
@@ -92,6 +93,19 @@ export default function UserAuthModal({ onClose, onSuccess }) {
     event.preventDefault();
     setError("");
     setSuccess("");
+
+    if (isForgot) {
+      setBusy(true);
+      try {
+        await requestUserPasswordReset(form.email.trim());
+        setSuccess("If an account exists for that email, a password reset link has been sent.");
+      } catch (requestError) {
+        setError(requestError.message || "Could not request a password reset.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
 
     if (isRegister && form.password !== form.confirmPassword) {
       setError("Your passwords do not match. Please check and try again.");
@@ -183,19 +197,21 @@ export default function UserAuthModal({ onClose, onSuccess }) {
 
           <header className="user-auth-heading">
             <span className="user-auth-eyebrow">
-              {isRegister ? "GET STARTED FOR FREE" : "WELCOME BACK"}
+              {isRegister ? "GET STARTED FOR FREE" : isForgot ? "ACCOUNT RECOVERY" : "WELCOME BACK"}
             </span>
             <h2 id="user-auth-title">
-              {isRegister ? "Create your account" : "Sign in"}
+              {isRegister ? "Create your account" : isForgot ? "Reset your password" : "Sign in"}
             </h2>
             <p id="user-auth-description">
               {isRegister
                 ? "Join the community and get growing."
-                : "Sign in to pick up where you left off."}
+                : isForgot
+                  ? "We’ll email a secure link if an account matches your address."
+                  : "Sign in to pick up where you left off."}
             </p>
           </header>
 
-          <div className="user-auth-tabs" role="group" aria-label="Choose account action">
+          {!isForgot && <div className="user-auth-tabs" role="group" aria-label="Choose account action">
             <button
               type="button"
               className={isRegister ? "active" : ""}
@@ -214,7 +230,7 @@ export default function UserAuthModal({ onClose, onSuccess }) {
             >
               Sign in
             </button>
-          </div>
+          </div>}
 
           <form className="user-auth-form" onSubmit={submit}>
             <div className="user-auth-fields">
@@ -278,7 +294,7 @@ export default function UserAuthModal({ onClose, onSuccess }) {
               </span>
             </label>
 
-            <label className="user-auth-field" htmlFor="user-auth-password">
+            {!isForgot && <label className="user-auth-field" htmlFor="user-auth-password">
               Password
               <span className="user-auth-input-wrap">
                 <LockKeyhole size={17} aria-hidden="true" />
@@ -305,7 +321,7 @@ export default function UserAuthModal({ onClose, onSuccess }) {
                   {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
               </span>
-            </label>
+            </label>}
 
             {isRegister && form.password && (
               <div className={`user-auth-strength strength-${passwordStrength}`} aria-live="polite">
@@ -376,16 +392,28 @@ export default function UserAuthModal({ onClose, onSuccess }) {
               {busy ? (
                 <>
                   <LoaderCircle className="user-auth-spinner" size={18} aria-hidden="true" />
-                  {isRegister ? "Creating your account..." : "Signing you in..."}
+                  {isRegister ? "Creating your account..." : isForgot ? "Sending reset link..." : "Signing you in..."}
                 </>
               ) : (
                 <>
-                  {isRegister ? "Register" : "Sign in"}
+                  {isRegister ? "Register" : isForgot ? "Send reset link" : "Sign in"}
                   <ArrowRight size={17} aria-hidden="true" />
                 </>
               )}
             </button>
           </form>
+
+          <div className="user-auth-recovery-link">
+            {isForgot ? (
+              <button type="button" onClick={() => changeMode("signin")} disabled={busy}>
+                Back to sign in
+              </button>
+            ) : !isRegister ? (
+              <button type="button" onClick={() => changeMode("forgot")} disabled={busy}>
+                Forgot password?
+              </button>
+            ) : null}
+          </div>
 
           <p className="user-auth-reassurance">
             <ShieldCheck size={16} aria-hidden="true" />

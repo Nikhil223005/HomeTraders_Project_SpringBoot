@@ -367,6 +367,22 @@
   text-align: center;
 }
 
+.user-auth-recovery-link {
+  min-height: 28px;
+  margin-top: 8px;
+  text-align: center;
+}
+
+.user-auth-recovery-link button {
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: #39734a;
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: underline;
+}
+
 @keyframes user-auth-spin {
   to { transform: rotate(360deg); }
 }

@@ -8,6 +8,7 @@ import {
   Leaf,
   LogOut,
   MessageSquareText,
+  KeyRound,
   Send,
   Sprout,
   Star,
@@ -22,6 +23,7 @@ import {
   submitEnquiry as sendEnquiry,
   submitFeedback as sendFeedback,
   submitSoilTest,
+  changeUserPassword,
 } from "../Api/api.js";
 import "./UserDashboard.css";
 import "../AgencyWorkspace.css";
@@ -80,6 +82,12 @@ export default function UserDashboard() {
   const [enquiryForm, setEnquiryForm] = useState({ topic: "Crop guidance", message: "" });
   const [soilForm, setSoilForm] = useState({ location: "", crop: "", notes: "" });
   const [feedbackForm, setFeedbackForm] = useState({ rating: "5", message: "" });
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
 
   useEffect(() => {
     if (!user) return undefined;
@@ -204,6 +212,24 @@ export default function UserDashboard() {
     }
   };
 
+  const submitPasswordChange = async (event) => {
+    event.preventDefault();
+    setError("");
+    setNotice("");
+    setIsChangingPassword(true);
+    try {
+      const userId = user.id ?? user.uid ?? user.userId ?? user.userID ?? user.userid ?? user.user_id;
+      if (!userId) throw new Error("Your account ID is missing. Please sign in again.");
+      await changeUserPassword(userId, passwordForm);
+      setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      setNotice("Your password has been changed.");
+    } catch (changeError) {
+      setError(changeError.message || "Could not change your password.");
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };
+
   const logout = () => {
     localStorage.removeItem("user");
     navigate("/");
@@ -216,6 +242,7 @@ export default function UserDashboard() {
     { id: "apply", label: "Apply enquiry", icon: Send },
     { id: "soil", label: "Soil testing", icon: FlaskConical },
     { id: "feedback", label: "Feedback", icon: Star },
+    { id: "security", label: "Change password", icon: KeyRound },
   ];
 
   return (
@@ -368,6 +395,18 @@ export default function UserDashboard() {
                 return <div className="user-feedback-card" key={item.id ?? item.feedbackId ?? index}><div>{"★".repeat(rating)}<span>{"☆".repeat(Math.max(0, 5 - rating))}</span></div><p>{item.comment ?? item.message}</p><small>{item.createdAt ?? item.date}</small></div>;
               })}{feedback.length === 0 && <p className="user-list-empty">No feedback submitted yet.</p>}</section>
             </div>
+          )}
+
+          {section === "security" && (
+            <section className="user-records-panel user-form-panel">
+              <div className="user-records-heading"><div><h2>Change your password</h2><p>Confirm your current password before choosing a new one.</p></div></div>
+              <form className="user-dashboard-form" onSubmit={submitPasswordChange}>
+                <label>Current password<input type="password" autoComplete="current-password" required value={passwordForm.currentPassword} onChange={(event) => setPasswordForm({ ...passwordForm, currentPassword: event.target.value })} /></label>
+                <label>New password<input type="password" autoComplete="new-password" minLength="8" required value={passwordForm.newPassword} onChange={(event) => setPasswordForm({ ...passwordForm, newPassword: event.target.value })} /></label>
+                <label>Confirm new password<input type="password" autoComplete="new-password" minLength="8" required value={passwordForm.confirmPassword} onChange={(event) => setPasswordForm({ ...passwordForm, confirmPassword: event.target.value })} /></label>
+                <button type="submit" className="user-primary-button" disabled={isChangingPassword}><KeyRound size={17} />{isChangingPassword ? "Changing..." : "Change password"}</button>
+              </form>
+            </section>
           )}
         </div>
       </section>
