@@ -28,6 +28,10 @@ import {
 import "./UserDashboard.css";
 import "../AgencyWorkspace.css";
 
+const oauthUser = res.data?.user || res.data;
+localStorage.setItem("user", JSON.stringify(oauthUser));
+
+
 const readLocal = (key, fallback = []) => {
   try {
     const value = JSON.parse(localStorage.getItem(key) || "null");

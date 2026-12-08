@@ -14,6 +14,24 @@ import {
 } from "lucide-react";
 import { loginUser, registerUser, requestUserPasswordReset } from "./Api/api.js";
 import "./UserAuthModal.css";
+import { getUserSession } from "../Api/api.js";
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("oauth") === "success") {
+      getUserSession()
+        .then((res) => {
+          const oauthUser = res.data?.user || res.data;
+          if (oauthUser) {
+            localStorage.setItem("user", JSON.stringify(oauthUser));
+            setUser(oauthUser); // replace with your actual user state setter name
+          }
+          window.history.replaceState({}, "", "/dashboard");
+        })
+        .catch((err) => {
+          console.error("Could not load Google OAuth session:", err);
+        });
+    }
+  }, []);
 
 const getUserFromResponse = (response) => {
   const body = response?.data;
@@ -57,6 +75,14 @@ export default function UserAuthModal({ onClose, onSuccess }) {
   const isForgot = mode === "forgot";
   const passwordStrength = getPasswordStrength(form.password);
   const strengthLabels = ["Too short", "Weak", "Fair", "Good", "Strong"];
+
+  const BACKEND_URL = import.meta.env.DEV
+  ? (import.meta.env.VITE_API_BASE_URL || "http://localhost:8080").replace(/\/+$/, "")
+  : "https://hometraders-project-springboot-1.onrender.com";
+
+const handleGoogleLogin = () => {
+  window.location.href = `${BACKEND_URL}/oauth2/authorization/google`;
+};
 
   useEffect(() => {
     firstFieldRef.current?.focus();
@@ -421,6 +447,26 @@ export default function UserAuthModal({ onClose, onSuccess }) {
           </p>
         </div>
       </section>
+      <div style={{ textAlign: "center", margin: "12px 0", opacity: 0.7 }}>or</div>
+<button
+  type="button"
+  className="btn-google"
+  onClick={handleGoogleLogin}
+  style={{
+    width: "100%",
+    padding: "10px 14px",
+    borderRadius: "8px",
+    border: "1px solid #d1d5db",
+    background: "#ffffff",
+    color: "#1f2937",
+    fontWeight: 600,
+    cursor: "pointer",
+  }}
+>
+  Continue with Google
+</button>
+
     </div>
+    
   );
 }

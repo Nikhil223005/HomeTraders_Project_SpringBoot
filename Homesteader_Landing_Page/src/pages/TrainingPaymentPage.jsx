@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { ArrowLeft, BadgeCheck, CreditCard, Download, Landmark, Smartphone } from "lucide-react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { registerTraining } from "../Api/api.js";
+import upiQrCode from "../assets/upi-qr-code.png";
 import "./GrowthPages.css";
 
 const COURSE_FEE = 450;
@@ -159,17 +160,28 @@ export default function TrainingPaymentPage() {
                       ))}
                     </div>
 
-                    {method === "UPI" && (
-                      <div className="growth-payment-fields">
-                        <div className="growth-demo-qr" role="img" aria-label="Decorative demo QR code">
-                          <span className="growth-qr-marker one" /><span className="growth-qr-marker two" /><span className="growth-qr-marker three" />
-                          <span className="growth-qr-center">DEMO</span>
-                        </div>
-                        <p className="growth-privacy-note">Demo QR preview only. It cannot initiate a real transfer.</p>
-                        <label className="form-label" htmlFor="demo-upi">UPI ID</label>
-                        <input id="demo-upi" className="form-control" value={upiId} onChange={(event) => setUpiId(event.target.value)} placeholder="name@bank" autoComplete="off" />
-                      </div>
-                    )}
+<div className="growth-payment-fields">
+  <img
+    src={upiQrCode}
+    alt="UPI Payment QR Code"
+    className="growth-demo-qr"
+  />
+
+  <p className="growth-privacy-note">
+    Scan this QR code using any UPI payment application.
+  </p>
+
+  <label className="form-label" htmlFor="demo-upi">UPI ID</label>
+
+  <input
+    id="demo-upi"
+    className="form-control"
+    value={upiId}
+    onChange={(event) => setUpiId(event.target.value)}
+    placeholder="name@bank"
+    autoComplete="off"
+  />
+</div>
 
                     {method === "CARD" && (
                       <div className="row g-3 growth-payment-fields">

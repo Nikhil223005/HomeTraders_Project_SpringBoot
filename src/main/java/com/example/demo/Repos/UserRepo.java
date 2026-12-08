@@ -11,4 +11,7 @@ import com.example.demo.entitys.Users;
 @Repository
 public interface UserRepo extends JpaRepository<Users, String> {
 	Optional<Users> findByUemailIgnoreCase(String uemail);
+
+	Optional<Users> findByUemail(String uemail);
+
 }

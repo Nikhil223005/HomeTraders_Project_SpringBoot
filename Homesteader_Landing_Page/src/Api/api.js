@@ -160,3 +160,9 @@ export const deleteFertilizer = (id) =>
   adminRemove(`/fertilizers/${encodeURIComponent(id)}`);
 export const updateUserLanguage = (userId, language) =>
   put(`/user/${encodeURIComponent(userId)}/language`, { language });
+
+export const getUserSession = () =>
+  request("/user/session", { credentials: "include" });
+
+export const logoutUser = () =>
+  request("/user/logout", { method: "POST", credentials: "include" });

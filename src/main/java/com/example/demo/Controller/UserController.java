@@ -7,26 +7,29 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
-import java.util.UUID;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
-import com.example.demo.service.EmailService;
 
-import com.example.demo.ServiseLayer.UserInterface;
 import com.example.demo.Repos.PasswordResetTokenRepo;
+import com.example.demo.ServiseLayer.UserInterface;
 import com.example.demo.entitys.PasswordResetToken;
 import com.example.demo.entitys.Users;
+import com.example.demo.service.EmailService;
+
+import jakarta.servlet.http.HttpSession;
 
 @RestController
 @RequestMapping("/api")
@@ -87,6 +90,7 @@ public String saveUser(@RequestBody Users user) {
 
     return "User registered successfully.";
 }
+
 
 	@PostMapping("/user/login")
 	public Map<String, Object> login(@RequestBody Map<String, String> credentials) {
@@ -203,4 +207,30 @@ public String saveUser(@RequestBody Users user) {
 			throw new IllegalStateException("SHA-256 is unavailable.", e);
 		}
 	}
+	@GetMapping("/user/session")
+	public Map<String, Object> getUserSession(HttpSession session) {
+		Object saved = session.getAttribute("loggedInUser");
+		if (!(saved instanceof Users user)) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not signed in.");
+		}
+		return Map.of("status", "success", "user", buildUserProfile(user));
+	}
+
+	@PostMapping("/user/logout")
+	public Map<String, String> logout(HttpSession session) {
+		session.invalidate();
+		return Map.of("status", "success", "message", "Signed out successfully.");
+	}
+
+	private Map<String, Object> buildUserProfile(Users user) {
+		Map<String, Object> profile = new LinkedHashMap<>();
+		profile.put("id", user.getUid());
+		profile.put("uid", user.getUid());
+		profile.put("name", user.getUnmae());
+		profile.put("mobile", user.getUmobile());
+		profile.put("email", user.getUemail());
+		profile.put("language", user.getPreferredLanguage() == null ? "en" : user.getPreferredLanguage());
+		return profile;
+	}
+
 }
