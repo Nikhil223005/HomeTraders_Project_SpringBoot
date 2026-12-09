@@ -1,6 +1,9 @@
-const configuredApiUrl = import.meta.env.DEV
-  ? (import.meta.env.VITE_API_BASE_URL || "http://localhost:8080").replace(/\/+$/, "")
-  : "";
+const configuredApiUrl = (
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.DEV
+    ? "http://localhost:8080"
+    : "https://hometraders-project-springboot-1.onrender.com")
+).replace(/\/+$/, "");
 const API_BASE_URL = configuredApiUrl.endsWith("/api")
   ? configuredApiUrl
   : `${configuredApiUrl}/api`;
@@ -15,9 +18,9 @@ const request = async (path, { method = "GET", data, credentials = "omit" } = {}
     });
   } catch (cause) {
     const error = new Error(
-      `ERR_CONNECTION_REFUSED: Could not reach the Spring Boot API at ${API_BASE_URL}. Check that it is running and that its CORS configuration allows this frontend origin.`
+      `The server is not responding. Check your internet connection and try again.`
     );
-    error.code = "ERR_CONNECTION_REFUSED";
+    error.code = "ERR_SERVER_UNAVAILABLE";
     error.cause = cause;
     throw error;
   }
@@ -40,12 +43,41 @@ const request = async (path, { method = "GET", data, credentials = "omit" } = {}
   };
 
   if (!response.ok) {
-    const error = new Error(
+    if ([502, 503, 504].includes(response.status)) {
+      const error = new Error("The server is temporarily unavailable. Please try again in a few minutes.");
+      error.response = result;
+      throw error;
+    }
+    const isLoginRequest = [
+      "/user/login",
+      "/superadmin/login",
+      "/agency/login",
+    ].includes(path);
+    const responseMessage =
       responseData?.message ||
-        responseData?.detail ||
-        (typeof responseData === "string" && responseData) ||
-        `Request failed (${response.status}).`
-    );
+      responseData?.detail ||
+      (typeof responseData === "string" && !responseData.trimStart().startsWith("<")
+        ? responseData
+        : "");
+    let message = responseMessage;
+
+    if (response.status === 401) {
+      message = isLoginRequest
+        ? "Invalid email or password. Please check your details and try again."
+        : path.endsWith("/password")
+          ? "Your current password is incorrect."
+          : "Your session has expired. Please sign in again.";
+    } else if (response.status >= 500) {
+      message = "We couldn't complete your request right now. Please try again later.";
+    } else if (!message) {
+      message = response.status === 403
+        ? "You don't have permission to complete this action."
+        : response.status === 400
+          ? "Please check your information and try again."
+          : "We couldn't complete your request. Please try again.";
+    }
+
+    const error = new Error(message);
     error.response = result;
     throw error;
   }
@@ -110,10 +142,16 @@ export const registerUser = (data) =>
     ucpass: data.confirmPassword,
   });
 export const loginUser = (data) => post("/user/login", data);
+export const getGoogleAuthUrl = () =>
+  `${configuredApiUrl.replace(/\/api$/, "")}/oauth2/authorization/google`;
 export const requestUserPasswordReset = (email) =>
   post("/user/forgot-password", { email });
+export const requestStaffPasswordReset = (email, accountType) =>
+  post("/auth/forgot-password", { email, accountType });
 export const resetUserPassword = (token, password, confirmPassword) =>
   post("/user/reset-password", { token, password, confirmPassword });
+export const resetStaffPassword = (token, password, confirmPassword) =>
+  post("/auth/reset-password", { token, password, confirmPassword });
 export const changeUserPassword = (userId, data) =>
   put(`/user/${encodeURIComponent(userId)}/password`, data);
 export const getMarketPrices = () => get("/market-prices");

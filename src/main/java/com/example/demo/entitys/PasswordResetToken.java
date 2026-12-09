@@ -18,6 +18,9 @@ public class PasswordResetToken {
 	@Column(nullable = false)
 	private Instant expiresAt;
 
+	@Column(name = "account_type")
+	private String accountType;
+
 	public String getTokenHash() {
 		return tokenHash;
 	}
@@ -40,5 +43,13 @@ public class PasswordResetToken {
 
 	public void setExpiresAt(Instant expiresAt) {
 		this.expiresAt = expiresAt;
+	}
+
+	public String getAccountType() {
+		return accountType;
+	}
+
+	public void setAccountType(String accountType) {
+		this.accountType = accountType;
 	}
 }

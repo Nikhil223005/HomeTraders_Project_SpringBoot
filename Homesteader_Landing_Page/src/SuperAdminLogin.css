@@ -187,6 +187,22 @@
   opacity: 0.75;
 }
 
+.superadmin-forgot-link {
+  display: block;
+  margin: 14px auto 0;
+  border: 0;
+  background: transparent;
+  color: #287344;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.superadmin-forgot-link:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .superadmin-security,
 .superadmin-footer {
   color: #839087;

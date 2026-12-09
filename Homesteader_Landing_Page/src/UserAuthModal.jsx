@@ -12,7 +12,12 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { loginUser, registerUser, requestUserPasswordReset } from "./Api/api.js";
+import {
+  getGoogleAuthUrl,
+  loginUser,
+  registerUser,
+  requestUserPasswordReset,
+} from "./Api/api.js";
 import "./UserAuthModal.css";
 
 
@@ -39,7 +44,7 @@ const getPasswordStrength = (password) => {
 };
 
 export default function UserAuthModal({ onClose, onSuccess }) {
-  const [mode, setMode] = useState("register");
+  const [mode, setMode] = useState("signin");
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -56,16 +61,13 @@ export default function UserAuthModal({ onClose, onSuccess }) {
 
   const isRegister = mode === "register";
   const isForgot = mode === "forgot";
+  const passwordMismatch = isRegister && form.confirmPassword && form.password !== form.confirmPassword;
   const passwordStrength = getPasswordStrength(form.password);
   const strengthLabels = ["Too short", "Weak", "Fair", "Good", "Strong"];
 
-  const BACKEND_URL = import.meta.env.DEV
-  ? (import.meta.env.VITE_API_BASE_URL || "http://localhost:8080").replace(/\/+$/, "")
-  : "https://hometraders-project-springboot-1.onrender.com";
-
-const handleGoogleLogin = () => {
-  window.location.href = `${BACKEND_URL}/oauth2/authorization/google`;
-};
+  const handleGoogleLogin = () => {
+    window.location.href = getGoogleAuthUrl();
+  };
 
   useEffect(() => {
     firstFieldRef.current?.focus();
@@ -116,7 +118,7 @@ const handleGoogleLogin = () => {
       return;
     }
 
-    if (isRegister && form.password !== form.confirmPassword) {
+    if (passwordMismatch) {
       setError("Your passwords do not match. Please check and try again.");
       return;
     }
@@ -364,13 +366,9 @@ const handleGoogleLogin = () => {
                     onChange={updateField}
                     required
                     disabled={busy}
-                    aria-invalid={Boolean(
-                      form.confirmPassword && form.password !== form.confirmPassword
-                    )}
+                    aria-invalid={Boolean(passwordMismatch)}
                     aria-describedby={
-                      form.confirmPassword && form.password !== form.confirmPassword
-                        ? "user-auth-password-match"
-                        : undefined
+                      passwordMismatch ? "user-auth-password-match" : undefined
                     }
                   />
                   <button
@@ -388,7 +386,7 @@ const handleGoogleLogin = () => {
                     {showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
                 </span>
-                {form.confirmPassword && form.password !== form.confirmPassword && (
+                {passwordMismatch && (
                   <span className="user-auth-match-error" id="user-auth-password-match">
                     Passwords do not match.
                   </span>
@@ -413,6 +411,21 @@ const handleGoogleLogin = () => {
               )}
             </button>
           </form>
+
+          {!isRegister && !isForgot && (
+            <div className="user-auth-google">
+              <span className="user-auth-divider"><span>or continue with</span></span>
+              <button
+                type="button"
+                className="user-auth-google-button"
+                onClick={handleGoogleLogin}
+                disabled={busy}
+              >
+                <span className="user-auth-google-mark" aria-hidden="true">G</span>
+                Continue with Google
+              </button>
+            </div>
+          )}
 
           <div className="user-auth-recovery-link">
             {isForgot ? (

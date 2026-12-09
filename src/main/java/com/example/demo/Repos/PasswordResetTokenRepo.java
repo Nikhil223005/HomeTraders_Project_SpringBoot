@@ -10,4 +10,6 @@ public interface PasswordResetTokenRepo extends JpaRepository<PasswordResetToken
 	List<PasswordResetToken> findByUserId(String userId);
 
 	void deleteByUserId(String userId);
+
+	void deleteByUserIdAndAccountType(String userId, String accountType);
 }

@@ -14,9 +14,18 @@
 - Crop category filtering and search
 - Searchable illustrative market prices
 - Enquiry form modal and validation
-- Sign-in modal placeholder
+- User registration and sign-in, including Google sign-in
+- User, staff, and agency password reset flows
 - Newsletter form demo
 - Crop imagery from Unsplash
 
-## Important
-This is a frontend demo. Price values are illustrative, and forms do not save data yet. Connect forms and authentication to your Spring Boot REST APIs and MySQL database before production use.
+## Backend deployment
+Configure these environment variables for the Spring Boot service:
+
+- `DB_URL`: full JDBC connection URL
+- `DB_USERNAME` and `DB_PASSWORD`: database credentials
+- `MAIL_USERNAME` and `MAIL_PASSWORD`: SMTP credentials used to send reset links
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`: Google OAuth credentials
+- `FRONTEND_URL`: deployed frontend origin, used for CORS and OAuth redirects
+
+The frontend accepts `VITE_API_BASE_URL` as an optional API base URL during build. Market prices may still include illustrative values.

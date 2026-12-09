@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { resetUserPassword } from "../Api/api.js";
+import { resetStaffPassword, resetUserPassword } from "../Api/api.js";
 import "./PasswordResetPage.css";
 
 export default function PasswordResetPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const token = searchParams.get("token") || "";
+  const accountType = (searchParams.get("accountType") || "USER").toUpperCase();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
@@ -17,9 +18,15 @@ export default function PasswordResetPage() {
     event.preventDefault();
     setError("");
     setSuccess("");
+    if (password !== confirmPassword) {
+      setError("Your passwords do not match. Please check and try again.");
+      return;
+    }
     setBusy(true);
     try {
-      const response = await resetUserPassword(token, password, confirmPassword);
+      const response = accountType === "USER"
+        ? await resetUserPassword(token, password, confirmPassword)
+        : await resetStaffPassword(token, password, confirmPassword);
       setSuccess(response.data?.message || "Your password has been reset.");
       window.setTimeout(() => navigate("/", { replace: true }), 1800);
     } catch (resetError) {

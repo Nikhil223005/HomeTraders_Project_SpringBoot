@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   BarChart3,
@@ -20,6 +20,7 @@ import {
   getMyFeedback,
   getMySoilTests,
   getMyTrainings,
+  getUserSession,
   submitEnquiry as sendEnquiry,
   submitFeedback as sendFeedback,
   submitSoilTest,
@@ -27,10 +28,6 @@ import {
 } from "../Api/api.js";
 import "./UserDashboard.css";
 import "../AgencyWorkspace.css";
-
-// const oauthUser = res.data?.user || res.data;
-// localStorage.setItem("user", JSON.stringify(oauthUser));
-
 
 const readLocal = (key, fallback = []) => {
   try {
@@ -62,7 +59,8 @@ const today = () => new Date().toLocaleDateString("en-IN", {
 
 export default function UserDashboard() {
   const navigate = useNavigate();
-  const [user] = useState(() => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [user, setUser] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("user") || "null");
     } catch (error) {
@@ -92,6 +90,41 @@ export default function UserDashboard() {
     confirmPassword: "",
   });
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState(false);
+  const [oauthError, setOauthError] = useState("");
+
+  useEffect(() => {
+    const oauthStatus = searchParams.get("oauth");
+    if (oauthStatus === "error") {
+      setOauthError("Google sign-in didn't complete. Please try signing in again.");
+      setSearchParams({}, { replace: true });
+      return undefined;
+    }
+    if (oauthStatus !== "success" || user) return undefined;
+    let active = true;
+    setOauthLoading(true);
+    getUserSession()
+      .then((response) => {
+        const oauthUser = response.data?.user ?? response.data?.data?.user;
+        if (!oauthUser || typeof oauthUser !== "object" || Array.isArray(oauthUser)) {
+          throw new Error("The server did not return a user profile.");
+        }
+        if (!active) return;
+        localStorage.setItem("user", JSON.stringify(oauthUser));
+        setUser(oauthUser);
+        setSearchParams({}, { replace: true });
+      })
+      .catch((sessionError) => {
+        console.error("Could not complete Google sign-in.", sessionError);
+        if (!active) return;
+        setOauthError(sessionError.message || "Could not complete Google sign-in.");
+        setSearchParams({}, { replace: true });
+      })
+      .finally(() => {
+        if (active) setOauthLoading(false);
+      });
+    return () => { active = false; };
+  }, [searchParams, setSearchParams, user]);
 
   useEffect(() => {
     if (!user) return undefined;
@@ -141,7 +174,27 @@ export default function UserDashboard() {
     return () => { active = false; };
   }, [user]);
 
-  if (!user) return <Navigate to="/" replace />;
+  if (!user && oauthLoading) {
+    return <main className="container py-5"><p role="status">Completing Google sign-in...</p></main>;
+  }
+  if (!user && oauthError) {
+    return (
+      <main className="container py-5">
+        <div className="alert alert-danger" role="alert">{oauthError}</div>
+        <Link to="/">Return to Homesteader and try signing in again.</Link>
+      </main>
+    );
+  }
+  if (!user) {
+    return (
+      <main className="container py-5">
+        <div className="alert alert-info" role="status">
+          You’re not signed in. Please sign in to access your dashboard.
+        </div>
+        <Link to="/">Return to Homesteader to sign in.</Link>
+      </main>
+    );
+  }
 
   const userName = user.name ?? user.username ?? user.userName ?? user.fullName ?? "User";
   const allPrices = prices;

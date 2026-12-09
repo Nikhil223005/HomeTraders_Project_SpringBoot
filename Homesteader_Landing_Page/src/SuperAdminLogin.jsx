@@ -1,7 +1,11 @@
 
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getAdminSession, loginSuperAdmin } from "./Api/api.js";
+import {
+  getAdminSession,
+  loginSuperAdmin,
+  requestStaffPasswordReset,
+} from "./Api/api.js";
 import "./SuperAdminLogin.css";
 
 export default function SuperAdminLogin() {
@@ -13,8 +17,22 @@ export default function SuperAdminLogin() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
 
-  
+  const handleForgotPassword = async (event) => {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
+    setIsSubmitting(true);
+    try {
+      await requestStaffPasswordReset(email.trim(), "STAFF");
+      setSuccess("If an account exists for that email, a password reset link has been sent.");
+    } catch (requestError) {
+      setError(requestError.message || "Could not request a password reset.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -123,7 +141,7 @@ export default function SuperAdminLogin() {
 
         <form
           className="superadmin-card"
-          onSubmit={handleLogin}
+          onSubmit={isForgotPassword ? handleForgotPassword : handleLogin}
         >
           <div className="superadmin-lock">♙</div>
 
@@ -131,10 +149,12 @@ export default function SuperAdminLogin() {
             ADMINISTRATION PORTAL
           </p>
 
-          <h2> Login</h2>
+          <h2>{isForgotPassword ? "Reset your password" : "Login"}</h2>
 
           <p className="superadmin-subtitle">
-            Sign in to open your Homesteader management workspace.
+            {isForgotPassword
+              ? "We’ll email a secure reset link if a staff account matches your address."
+              : "Sign in to open your Homesteader management workspace."}
           </p>
 
           <label htmlFor="admin-email">Email Address</label>
@@ -149,27 +169,29 @@ export default function SuperAdminLogin() {
             required
           />
 
-          <label htmlFor="admin-password">Password</label>
-
-          <div className="superadmin-password-wrap">
-            <input
-              id="admin-password"
-              type={showPassword ? "text" : "password"}
-              placeholder="Enter your password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
-
-            <button
-              type="button"
-              className="superadmin-show-password"
-              onClick={() => setShowPassword(!showPassword)}
-            >
-              {showPassword ? "Hide" : "Show"}
-            </button>
-          </div>
+          {!isForgotPassword && (
+            <>
+              <label htmlFor="admin-password">Password</label>
+              <div className="superadmin-password-wrap">
+                <input
+                  id="admin-password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="superadmin-show-password"
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+            </>
+          )}
 
           {error && (
             <p className="superadmin-error" role="alert">
@@ -189,13 +211,26 @@ export default function SuperAdminLogin() {
             disabled={isSubmitting}
           >
             {isSubmitting
-              ? "Signing in..."
-              : "Sign In to Dashboard →"}
+              ? isForgotPassword ? "Sending reset link..." : "Signing in..."
+              : isForgotPassword ? "Send reset link" : "Sign In to Dashboard →"}
           </button>
 
-          <p className="superadmin-security">
+          <button
+            type="button"
+            className="superadmin-forgot-link"
+            onClick={() => {
+              setIsForgotPassword((current) => !current);
+              setError("");
+              setSuccess("");
+            }}
+            disabled={isSubmitting}
+          >
+            {isForgotPassword ? "Back to sign in" : "Forgot password?"}
+          </button>
+
+          {!isForgotPassword && <p className="superadmin-security">
             🔒 Authorized administrators only
-          </p>
+          </p>}
         </form>
 
         <p className="superadmin-footer">

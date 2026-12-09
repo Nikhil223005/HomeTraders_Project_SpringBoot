@@ -112,6 +112,25 @@
   font-size: 13px;
 }
 
+.agency-login-success {
+  padding: 11px 13px;
+  border-radius: 8px;
+  background: #edf7e9;
+  color: #27613a;
+  font-size: 13px;
+}
+
+.agency-login-forgot {
+  display: block;
+  margin: 13px auto 0;
+  border: 0;
+  background: transparent;
+  color: #34704d;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
 .agency-login-footnote {
   margin: 17px 0;
   font-size: 11px;

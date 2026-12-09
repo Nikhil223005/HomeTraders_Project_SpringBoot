@@ -131,8 +131,10 @@ public String saveUser(@RequestBody Users user) {
 			PasswordResetToken resetToken = new PasswordResetToken();
 			resetToken.setTokenHash(hashToken(token));
 			resetToken.setUserId(user.getUid());
+			resetToken.setAccountType("USER");
 			resetToken.setExpiresAt(Instant.now().plus(30, ChronoUnit.MINUTES));
-			passwordResetTokenRepo.deleteByUserId(user.getUid());
+			passwordResetTokenRepo.deleteByUserIdAndAccountType(user.getUid(), "USER");
+			passwordResetTokenRepo.deleteByUserIdAndAccountType(user.getUid(), null);
 			passwordResetTokenRepo.save(resetToken);
 
 			String resetLink = frontendUrl.replaceAll("/+$", "") + "/reset-password?token=" + token;
@@ -153,10 +155,11 @@ public String saveUser(@RequestBody Users user) {
 
 		PasswordResetToken resetToken = passwordResetTokenRepo.findById(hashToken(token))
 				.filter(saved -> saved.getExpiresAt().isAfter(Instant.now()))
+				.filter(saved -> saved.getAccountType() == null || "USER".equals(saved.getAccountType()))
 				.orElseThrow(() -> new ResponseStatusException(
 						HttpStatus.BAD_REQUEST, "This password reset link is invalid or has expired."));
 		ui.updatePassword(resetToken.getUserId(), password);
-		passwordResetTokenRepo.deleteByUserId(resetToken.getUserId());
+		passwordResetTokenRepo.deleteById(resetToken.getTokenHash());
 		return Map.of("message", "Your password has been reset. You can now sign in.");
 	}
 
@@ -190,8 +193,10 @@ public String saveUser(@RequestBody Users user) {
 	}
 
 	private void validateNewPassword(String password, String confirmPassword) {
-		if (password == null || password.length() < 8) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must contain at least 8 characters.");
+		if (password == null || password.length() < 8
+				|| password.getBytes(StandardCharsets.UTF_8).length > 72) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Password must contain at least 8 characters and be no longer than 72 bytes.");
 		}
 		if (!password.equals(confirmPassword)) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Passwords do not match.");
