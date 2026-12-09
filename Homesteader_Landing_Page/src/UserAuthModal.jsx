@@ -14,24 +14,7 @@ import {
 } from "lucide-react";
 import { loginUser, registerUser, requestUserPasswordReset } from "./Api/api.js";
 import "./UserAuthModal.css";
-import { getUserSession } from "../Api/api.js";
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("oauth") === "success") {
-      getUserSession()
-        .then((res) => {
-          const oauthUser = res.data?.user || res.data;
-          if (oauthUser) {
-            localStorage.setItem("user", JSON.stringify(oauthUser));
-            setUser(oauthUser); // replace with your actual user state setter name
-          }
-          window.history.replaceState({}, "", "/dashboard");
-        })
-        .catch((err) => {
-          console.error("Could not load Google OAuth session:", err);
-        });
-    }
-  }, []);
+
 
 const getUserFromResponse = (response) => {
   const body = response?.data;
@@ -174,6 +157,7 @@ const handleGoogleLogin = () => {
     }
   };
 
+
   return (
     <div
       className="request-modal-backdrop user-auth-backdrop"
@@ -260,6 +244,7 @@ const handleGoogleLogin = () => {
 
           <form className="user-auth-form" onSubmit={submit}>
             <div className="user-auth-fields">
+              
             {isRegister && (
               <>
                 <label className="user-auth-field" htmlFor="user-auth-name">
@@ -447,24 +432,7 @@ const handleGoogleLogin = () => {
           </p>
         </div>
       </section>
-      <div style={{ textAlign: "center", margin: "12px 0", opacity: 0.7 }}>or</div>
-<button
-  type="button"
-  className="btn-google"
-  onClick={handleGoogleLogin}
-  style={{
-    width: "100%",
-    padding: "10px 14px",
-    borderRadius: "8px",
-    border: "1px solid #d1d5db",
-    background: "#ffffff",
-    color: "#1f2937",
-    fontWeight: 600,
-    cursor: "pointer",
-  }}
->
-  Continue with Google
-</button>
+
 
     </div>
     
