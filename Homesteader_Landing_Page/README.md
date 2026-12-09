@@ -22,7 +22,7 @@
 ## Backend deployment
 Configure these environment variables for the Spring Boot service:
 
-- `DB_URL`: full JDBC connection URL
+- `DB_URL`: TiDB URL in `jdbc:mysql://...` or `mysql://...` format
 - `DB_USERNAME` and `DB_PASSWORD`: database credentials
 - `MAIL_USERNAME` and `MAIL_PASSWORD`: SMTP credentials used to send reset links
 - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`: Google OAuth credentials
