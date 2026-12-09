@@ -160,28 +160,29 @@ export default function TrainingPaymentPage() {
                       ))}
                     </div>
 
-<div className="growth-payment-fields">
-  <img
-    src={upiQrCode}
-    alt="UPI Payment QR Code"
-    className="growth-demo-qr"
-  />
-
-  <p className="growth-privacy-note">
-    Scan this QR code using any UPI payment application.
-  </p>
-
-  <label className="form-label" htmlFor="demo-upi">UPI ID</label>
-
-  <input
-    id="demo-upi"
-    className="form-control"
-    value={upiId}
-    onChange={(event) => setUpiId(event.target.value)}
-    placeholder="name@bank"
-    autoComplete="off"
-  />
-</div>
+                    {method === "UPI" && (
+                      <div className="growth-payment-fields">
+                        <figure className="growth-upi-qr-panel">
+                          <img
+                            src={upiQrCode}
+                            alt="UPI payment QR code"
+                            className="growth-demo-qr"
+                          />
+                          <figcaption className="growth-privacy-note">
+                            Scan this QR code using any UPI payment application.
+                          </figcaption>
+                        </figure>
+                        <label className="form-label" htmlFor="demo-upi">UPI ID</label>
+                        <input
+                          id="demo-upi"
+                          className="form-control"
+                          value={upiId}
+                          onChange={(event) => setUpiId(event.target.value)}
+                          placeholder="name@bank"
+                          autoComplete="off"
+                        />
+                      </div>
+                    )}
 
                     {method === "CARD" && (
                       <div className="row g-3 growth-payment-fields">

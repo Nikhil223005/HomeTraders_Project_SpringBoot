@@ -248,6 +248,15 @@
   padding: 10px;
 }
 
+.growth-upi-qr-panel {
+  margin: 0 0 18px;
+  text-align: center;
+}
+
+.growth-upi-qr-panel .growth-privacy-note {
+  margin: 0;
+}
+
 .growth-order-card {
   position: sticky;
   top: 22px;
