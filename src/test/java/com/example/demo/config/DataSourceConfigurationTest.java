@@ -21,12 +21,21 @@ class DataSourceConfigurationTest {
 	@Test
 	void createsDataSourceUsingNormalizedUrl() {
 		DataSourceProperties properties = new DataSourceProperties();
-		properties.setUrl("mysql://db.example:4000/homesteader");
+		properties.setUrl("db.example:4000/homesteader");
 
 		HikariDataSource dataSource = (HikariDataSource) new DataSourceConfiguration().dataSource(properties);
 
-		assertEquals("jdbc:mysql://db.example:4000/homesteader", dataSource.getJdbcUrl());
+		assertEquals(
+				"jdbc:mysql://db.example:4000/homesteader?sslMode=VERIFY_IDENTITY",
+				dataSource.getJdbcUrl());
 		dataSource.close();
+	}
+
+	@Test
+	void fillsTidbDefaultsWhenOnlyTheHostIsConfigured() {
+		assertEquals(
+				"jdbc:mysql://db.example:4000/homesteader?sslMode=VERIFY_IDENTITY",
+				DataSourceConfiguration.toJdbcUrl("db.example"));
 	}
 
 	@Test
@@ -40,5 +49,11 @@ class DataSourceConfigurationTest {
 	void rejectsUrlsThatAreNotForMysql() {
 		assertThrows(IllegalStateException.class,
 				() -> DataSourceConfiguration.toJdbcUrl("https://db.example/homesteader"));
+	}
+
+	@Test
+	void rejectsAnEmptyUrlWithAUsefulMessage() {
+		assertThrows(IllegalStateException.class,
+				() -> DataSourceConfiguration.toJdbcUrl(" "));
 	}
 }
