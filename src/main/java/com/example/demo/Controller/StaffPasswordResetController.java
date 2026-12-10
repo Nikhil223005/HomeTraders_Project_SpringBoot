@@ -27,9 +27,10 @@ import com.example.demo.entitys.PasswordResetToken;
 import com.example.demo.entitys.SubAdmin;
 import com.example.demo.entitys.SuperAdmin;
 import com.example.demo.service.EmailService;
+import com.nimbusds.jose.util.StandardCharset;
 
-@RestController
-@RequestMapping("/api/auth")
+@RestController 
+@RequestMapping ("/api/auth")
 public class StaffPasswordResetController {
 
 	private static final String RESET_MESSAGE =
@@ -40,10 +41,10 @@ public class StaffPasswordResetController {
 	private final SubAdminRepo subAdminRepo;
 	private final superadminrepo superAdminRepo;
 	private final EmailService emailService;
-	private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-	private final SecureRandom secureRandom = new SecureRandom();
+	private final BCryptPasswordEncoder  passwordEncoder = new BCryptPasswordEncoder();
+	private final SecureRandom  secureRandom = new SecureRandom();
 
-	@Value("${app.frontend-url:http://localhost:5173}")
+	@Value ("${app.frontend-url:http://localhost:5173}")
 	private String frontendUrl;
 
 	public StaffPasswordResetController(
@@ -59,20 +60,20 @@ public class StaffPasswordResetController {
 		this.emailService = emailService;
 	}
 
-	@PostMapping("/forgot-password")
-	public Map<String, String> requestPasswordReset(@RequestBody Map<String, String> request) {
+	@PostMapping ("/forgot-password")
+	public Map <String, String> requestPasswordReset(@RequestBody Map<String, String> request) {
 		String email = request.getOrDefault("email", "").trim();
 		String accountType = request.getOrDefault("accountType", "").trim().toUpperCase();
 		if (email.isBlank() || email.length() > 254
 				|| !("STAFF".equals(accountType) || "AGENCY".equals(accountType))) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a valid email address.");
+			throw new ResponseStatusException (HttpStatus .BAD_REQUEST, "Enter a valid email address.");
 		}
 
 		if ("AGENCY".equals(accountType)) {
 			agencyRepo.findByAaemailIgnoreCase(email).ifPresent(agency ->
 					createResetRequest(agency.getAaid(), "AGENCY", agency.getAaemail(), agency.getAaname()));
 		} else {
-			SuperAdmin admin = superAdminRepo.findBySaEmailIgnoreCase(email).orElse(null);
+			SuperAdmin  admin = superAdminRepo.findBySaEmailIgnoreCase(email).orElse(null);
 			if (admin != null) {
 				createResetRequest(admin.getSaId(), "ADMIN", admin.getSaEmail(), admin.getSaName());
 			} else {
@@ -110,14 +111,14 @@ public class StaffPasswordResetController {
 				superAdminRepo.save(admin);
 			}
 			case "SUB_ADMIN" -> {
-				SubAdmin subAdmin = subAdminRepo.findById(resetToken.getUserId())
+				SubAdmin  subAdmin = subAdminRepo.findById(resetToken.getUserId())
 						.orElseThrow(() -> invalidResetLink());
 				subAdmin.setSpass(passwordEncoder.encode(password));
 				subAdmin.setScpass(null);
 				subAdminRepo.save(subAdmin);
 			}
 			case "AGENCY" -> {
-				AppliedAgroAgency agency = agencyRepo.findById(resetToken.getUserId())
+				AppliedAgroAgency  agency = agencyRepo.findById(resetToken.getUserId())
 						.orElseThrow(() -> invalidResetLink());
 				agency.setPasswordHash(passwordEncoder.encode(password));
 				agencyRepo.save(agency);
@@ -165,8 +166,8 @@ public class StaffPasswordResetController {
 	private String hashToken(String token) {
 		try {
 			byte[] digest = MessageDigest.getInstance("SHA-256")
-					.digest(token.getBytes(StandardCharsets.UTF_8));
-			return Base64.getEncoder().encodeToString(digest);
+					.digest(token.getBytes(StandardCharset.UTF_8));
+			return Base64 .getEncoder().encodeToString(digest);
 		} catch (NoSuchAlgorithmException error) {
 			throw new IllegalStateException("SHA-256 is unavailable.", error);
 		}

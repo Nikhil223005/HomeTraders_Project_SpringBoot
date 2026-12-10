@@ -1,6 +1,4 @@
 package com.example.demo.Controller;
-import com.EmailService;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -28,6 +26,8 @@ import com.example.demo.Repos.PasswordResetTokenRepo;
 import com.example.demo.ServiseLayer.UserInterface;
 import com.example.demo.entitys.PasswordResetToken;
 import com.example.demo.entitys.Users;
+import com.example.demo.service.EmailService;
+
 import jakarta.servlet.http.HttpSession;
 
 @RestController
