@@ -2,7 +2,7 @@
 import axios from 'axios';
 
 const BASE_URL = "https://hometraders-project-springboot-1.onrender.com";
-
+ 
 const API = axios.create({
   baseURL: BASE_URL,
   headers: {
