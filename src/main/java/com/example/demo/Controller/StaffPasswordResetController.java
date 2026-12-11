@@ -44,7 +44,7 @@ public class StaffPasswordResetController {
 	private final BCryptPasswordEncoder  passwordEncoder = new BCryptPasswordEncoder();
 	private final SecureRandom  secureRandom = new SecureRandom();
 
-	@Value ("${app.frontend-url:http://localhost:5173}")
+	@Value ("${app.frontend-url:https://hometraders-project-springboot.netlify.app}")
 	private String frontendUrl;
 
 	public StaffPasswordResetController(

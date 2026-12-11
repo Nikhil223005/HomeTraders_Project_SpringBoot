@@ -29,6 +29,7 @@ import com.example.demo.entitys.Users;
 import com.example.demo.service.EmailService;
 
 import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
 @RequestMapping("/api")
@@ -44,7 +45,7 @@ public class UserController {
 	@Autowired
 	PasswordResetTokenRepo passwordResetTokenRepo;
 
-	@Value("${app.frontend-url:http://localhost:5173}")
+	@Value("${app.frontend-url:https://hometraders-project-springboot.netlify.app}")
 	private String frontendUrl;
 
 	private final SecureRandom secureRandom = new SecureRandom();
@@ -92,7 +93,8 @@ public String saveUser(@RequestBody Users user) {
 
 
 	@PostMapping("/user/login")
-	public Map<String, Object> login(@RequestBody Map<String, String> credentials) {
+	public Map<String, Object> login(
+			@RequestBody Map<String, String> credentials, HttpServletRequest request) {
 		String email = credentials.get("email");
 		String password = credentials.get("password");
 		if (email == null || email.isBlank() || password == null || password.isBlank()) {
@@ -101,11 +103,10 @@ public String saveUser(@RequestBody Users user) {
 
 		Users user = ui.authenticateUser(email.trim(), password)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password."));
-		try {
-			emailService.sendLoginNotification(user.getUemail(), user.getUnmae());
-		} catch (Exception e) {
-			System.err.println("Login notification email could not be sent: " + e.getMessage());
-		}
+		HttpSession session = request.getSession(true);
+		request.changeSessionId();
+		session.setAttribute("loggedInUserId", user.getUid());
+		emailService.sendLoginNotification(user.getUemail(), user.getUnmae());
 		Map<String, Object> profile = new LinkedHashMap<>();
 		profile.put("id", user.getUid());
 		profile.put("uid", user.getUid());
@@ -213,10 +214,12 @@ public String saveUser(@RequestBody Users user) {
 	}
 	@GetMapping("/user/session")
 	public Map<String, Object> getUserSession(HttpSession session) {
-		Object saved = session.getAttribute("loggedInUser");
-		if (!(saved instanceof Users user)) {
+		Object savedUserId = session.getAttribute("loggedInUserId");
+		if (!(savedUserId instanceof String userId)) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not signed in.");
 		}
+		Users user = ui.findUserById(userId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not signed in."));
 		return Map.of("status", "success", "user", buildUserProfile(user));
 	}
 

@@ -16,6 +16,9 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+
 import com.example.demo.ServiseLayer.SubAdminService;
 import com.example.demo.ServiseLayer.SuperAdminLayer;
 import com.example.demo.ServiseLayer.UserInterface;
@@ -33,17 +36,25 @@ class PasswordChangeTest {
 		user.setUnmae("Farmer");
 		user.setUemail("farmer@example.com");
 		when(users.authenticateUser("farmer@example.com", "password-123")).thenReturn(Optional.of(user));
+		when(users.findUserById("user-1")).thenReturn(Optional.of(user));
 		UserController controller = new UserController();
 		ReflectionTestUtils.setField(controller, "ui", users);
 		ReflectionTestUtils.setField(controller, "emailService", emailService);
+		HttpServletRequest request = mock(HttpServletRequest.class);
+		HttpSession session = mock(HttpSession.class);
+		when(request.getSession(true)).thenReturn(session);
+		when(request.changeSessionId()).thenReturn("session-1");
+		when(session.getAttribute("loggedInUserId")).thenReturn("user-1");
 
 		Map<String, Object> response = controller.login(Map.of(
-				"email", "farmer@example.com", "password", "password-123"));
+				"email", "farmer@example.com", "password", "password-123"), request);
 
 		assertEquals("success", response.get("status"));
 		Map<?, ?> profile = (Map<?, ?>) response.get("user");
 		assertEquals("user-1", profile.get("id"));
+		verify(session).setAttribute("loggedInUserId", "user-1");
 		verify(emailService).sendLoginNotification("farmer@example.com", "Farmer");
+		assertEquals("user-1", ((Map<?, ?>) controller.getUserSession(session).get("user")).get("id"));
 	}
 
 	@Test

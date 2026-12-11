@@ -1,22 +1,25 @@
 package com.example.demo.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
-
-
+import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Async;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 public class EmailService {
 
+    private static final Logger logger = LoggerFactory.getLogger(EmailService.class);
+
     @Autowired
     private JavaMailSender mailSender;
 
+    @Async("emailTaskExecutor")
     public void sendRegistrationEmail(String toEmail, String name) {
-
         SimpleMailMessage message = new SimpleMailMessage();
-
         message.setTo(toEmail);
         message.setSubject("Welcome to Homesteader!");
         message.setText(
@@ -26,10 +29,10 @@ public class EmailService {
             "Thank you for joining us.\n\n" +
             "Regards,\nHomesteader Team"
         );
-
-        mailSender.send(message);
+        sendNotification(message, "registration");
     }
 
+    @Async("emailTaskExecutor")
     public void sendLoginNotification(String toEmail, String name) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(toEmail);
@@ -38,7 +41,7 @@ public class EmailService {
                 + "Your Homesteader account was just signed in to.\n"
                 + "If this was not you, please change your password.\n\n"
                 + "Regards,\nHomesteader Team");
-        mailSender.send(message);
+        sendNotification(message, "sign-in notification");
     }
 
     public void sendPasswordResetEmail(String toEmail, String name, String resetLink) {
@@ -51,5 +54,13 @@ public class EmailService {
                 + "If you did not request this, you can ignore this email.\n\n"
                 + "Regards,\nHomesteader Team");
         mailSender.send(message);
+    }
+
+    private void sendNotification(SimpleMailMessage message, String emailType) {
+        try {
+            mailSender.send(message);
+        } catch (MailException exception) {
+            logger.error("Could not send asynchronous {} email.", emailType, exception);
+        }
     }
 }

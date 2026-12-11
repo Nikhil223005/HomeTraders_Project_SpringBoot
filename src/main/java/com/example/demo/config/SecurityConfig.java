@@ -9,7 +9,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.beans.factory.annotation.Value;
 
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 
 import org.springframework.web.cors.CorsConfiguration;
@@ -22,7 +24,7 @@ import java.util.UUID;
 @Configuration
 public class SecurityConfig {
 
-    @Value("${app.frontend-url:http://localhost:5173}")
+    @Value("${app.frontend-url:https://hometraders-project-springboot.netlify.app}")
     private String frontendUrl;
 
     @Bean
@@ -33,8 +35,9 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable())
 
-            .cors(cors ->
-                cors.configurationSource(corsConfigurationSource())
+            .cors(Customizer.withDefaults())
+            .sessionManagement(session -> session
+                .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
             )
 
             .authorizeHttpRequests(auth -> auth
@@ -74,7 +77,7 @@ public class SecurityConfig {
                         });
 
                     request.getSession(true)
-                        .setAttribute("loggedInUser", user);
+                        .setAttribute("loggedInUserId", user.getUid());
 
                     response.sendRedirect(
                         frontendUrl.replaceAll("/+$", "")
@@ -100,12 +103,11 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOriginPatterns(List.of(
-
+            frontendUrl.replaceAll("/+$", ""),
             "http://localhost:5173",
             "http://localhost:3000",
 
             "https://hometraders-project-springboot.netlify.app",
-
             "https://*--hometraders-project-springboot.netlify.app"
 
         ));

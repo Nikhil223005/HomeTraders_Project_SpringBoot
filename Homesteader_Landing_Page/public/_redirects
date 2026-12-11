@@ -1,2 +1,4 @@
 /api/* https://hometraders-project-springboot-1.onrender.com/api/:splat 200
+/oauth2/* https://hometraders-project-springboot-1.onrender.com/oauth2/:splat 200
+/login/oauth2/* https://hometraders-project-springboot-1.onrender.com/login/oauth2/:splat 200
 /* /index.html 200

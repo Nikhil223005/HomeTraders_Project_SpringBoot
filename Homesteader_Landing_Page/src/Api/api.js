@@ -1,16 +1,22 @@
-const configuredApiUrl = (
-  import.meta.env.VITE_API_BASE_URL ||
-  (import.meta.env.DEV
-    ? "http://localhost:8080"
-    : "https://hometraders-project-springboot-1.onrender.com")
-).replace(/\/+$/, "");
-const API_BASE_URL = configuredApiUrl.endsWith("/api")
+const defaultApiUrl = import.meta.env.DEV
+  ? "http://localhost:8080"
+  : "https://hometraders-project-springboot-1.onrender.com";
+const configuredApiUrl = (import.meta.env.VITE_API_BASE_URL || defaultApiUrl).replace(/\/+$/, "");
+const directApiBaseUrl = configuredApiUrl.endsWith("/api")
   ? configuredApiUrl
   : `${configuredApiUrl}/api`;
-const request = async (path, { method = "GET", data, credentials = "omit" } = {}) => {
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
+  ? directApiBaseUrl
+  : import.meta.env.DEV
+    ? directApiBaseUrl
+    : "/api";
+const request = async (
+  path,
+  { method = "GET", data, credentials = "include", baseUrl = API_BASE_URL } = {}
+) => {
   let response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(`${baseUrl}${path}`, {
       method,
       credentials,
       ...(data === undefined ? {} : { headers: { "Content-Type": "application/json" } }),
@@ -142,8 +148,13 @@ export const registerUser = (data) =>
     ucpass: data.confirmPassword,
   });
 export const loginUser = (data) => post("/user/login", data);
-export const getGoogleAuthUrl = () =>
-  `${configuredApiUrl.replace(/\/api$/, "")}/oauth2/authorization/google`;
+export const getGoogleAuthUrl = () => {
+  const authBaseUrl =
+    import.meta.env.DEV || import.meta.env.VITE_API_BASE_URL
+      ? configuredApiUrl.replace(/\/api$/, "")
+      : "";
+  return `${authBaseUrl}/oauth2/authorization/google`;
+};
 export const requestUserPasswordReset = (email) =>
   post("/user/forgot-password", { email });
 export const requestStaffPasswordReset = (email, accountType) =>
