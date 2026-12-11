@@ -136,12 +136,19 @@ public class EmailService {
             if (response.statusCode() >= 200
                     && response.statusCode() < 300) {
 
-                logger.info("{} email sent successfully to {}",
-                        emailType, toEmail);
+                logger.info("Mailjet response: {}", response.body());
+
+                if (response.body().contains("\"Status\":\"success\"")) {
+                    logger.info("Mailjet accepted {} email for {}",
+                            emailType, toEmail);
+                } else {
+                    logger.error("Mailjet did not confirm successful processing: {}",
+                            response.body());
+                }
 
             } else {
-                logger.error("Mailjet failed for {}. Status: {}, Response: {}",
-                        emailType, response.statusCode(), response.body());
+                logger.error("Mailjet rejected email. Status: {}, Response: {}",
+                        response.statusCode(), response.body());
             }
 
         } catch (Exception exception) {
