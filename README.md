@@ -88,7 +88,7 @@ The super administrator manages platform-level activities, agency verification, 
 
 ### 🔐 Login Page
 
-![Login Page](login-page.png)
+![Login Page](login.png)
 
 ### 🌾 Crop Information
 
